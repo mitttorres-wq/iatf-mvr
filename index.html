@@ -72,6 +72,7 @@ button:disabled{opacity:.5;cursor:default}
 .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
 .msg{font-size:13px;color:var(--muted)}.err{color:var(--warn);font-weight:600}
 .tbl{overflow:auto;max-height:62vh;border:1px solid var(--line);border-radius:8px}
+.tbl.seis{max-height:calc(6 * 38px + 34px)} /* cabeçalho + 6 animais; o resto rola dentro da caixa */
 table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;white-space:nowrap}
 th{background:var(--accent-soft);position:sticky;top:0;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--fg)}
@@ -84,7 +85,7 @@ tr.marcada{background:var(--c-vazia-bg)}
 .row input{flex:1;min-width:0}
 .chk{width:20px;height:20px;margin:0;cursor:pointer;accent-color:var(--warn)}
 .info{background:var(--accent-soft);border-radius:8px;padding:10px 12px;margin-top:12px;font-size:14px;line-height:1.5}
-.dgb{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:6px}
+.dgb{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
 .dgb button{padding:14px 8px;border:0}
 .tag{display:inline-block;padding:2px 9px;border-radius:10px;font-size:12px;font-weight:600}
 .t0{background:var(--c-prenha-bg);color:var(--c-prenha)}.t1{background:var(--c-vazia-bg);color:var(--c-vazia)}
@@ -159,8 +160,8 @@ body{margin:0}
       </div>
     </div>
     <details class="card" id="cardImp">
-      <summary><h2 style="display:inline">Importar planilha pronta</h2> <span class="msg">(.xlsx ou .csv)</span></summary>
-      <p class="msg">A primeira linha com <b>Brinco</b> é o cabeçalho. Colunas reconhecidas: Brinco, Sêmen/Touro, Partida, Inseminador, Potreiro/Lote, Data, Observação, DG e Data DG. A ordem das colunas não importa. Os dados entram na propriedade selecionada.</p>
+      <summary><h2 style="display:inline" id="impTitulo">Importar planilha pronta</h2> <span class="msg">(.xlsx ou .csv)</span></summary>
+      <p class="msg" id="impAjuda">A primeira linha com <b>Brinco</b> é o cabeçalho. Colunas reconhecidas: Brinco, Sêmen/Touro, Partida, Inseminador, Potreiro/Lote, Data, Observação, DG e Data DG. A ordem das colunas não importa. Os dados entram na propriedade selecionada.</p>
       <input type="file" id="impArq" accept=".xlsx,.csv" aria-label="Escolher planilha">
       <div id="impPrev" class="info" hidden></div>
       <label class="rep" id="impOpt" hidden style="margin-top:10px"><input type="checkbox" id="impPular" checked>Brincos que já estão no app: não duplicar, só atualizar o DG</label>
@@ -190,7 +191,7 @@ body{margin:0}
     <div class="card">
       <div class="head"><h2>Animais <span id="qtdDG" class="msg"></span></h2><span class="sp"></span>
         <select id="filtroDG" class="filtro" aria-label="Filtrar por DG"><option value="">Todos</option><option value="__sem">Sem DG</option></select></div>
-      <div class="tbl"><table><thead><tr><th>Brinco</th><th>Sêmen</th><th>Inseminador</th><th>Potreiro</th><th>Data IA</th><th>DG</th><th>Data DG</th><th></th></tr></thead><tbody id="tbDG"></tbody></table></div>
+      <div class="tbl seis"><table><thead><tr><th>Brinco</th><th>Sêmen</th><th>Inseminador</th><th>Potreiro</th><th>Data IA</th><th>DG</th><th>Data DG</th><th></th></tr></thead><tbody id="tbDG"></tbody></table></div>
     </div>
   </section>
 
@@ -445,7 +446,20 @@ $("btnRenProp").onclick=async()=>{const p=P(); if(!p) return; const n=await perg
 $("selProp").onchange=e=>{atual=e.target.value; ls.set("iatf_prop",atual); editId=null; sel.clear(); renderProps(); renderTudo();};
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b)); aba=b.dataset.aba; renderProps();
+  if(aba==="ia"||aba==="dg") posicionaImp();
+  if(aba==="dg") ajustaSeis();
 });
+// O mesmo cartão de importação aparece na aba Inseminação (importa IATF) e na aba Diagnóstico (importa DG)
+let impModo="ia";
+function posicionaImp(){
+  const card=$("cardImp"), modo=aba==="dg"?"dg":"ia"; if(modo===impModo&&card.parentElement.id==="aba-"+aba) return;
+  impModo=modo; limparImp(); card.open=false;
+  const sec=$("aba-"+aba); sec.insertBefore(card,sec.children[1]); // logo abaixo do formulário
+  $("impTitulo").textContent=modo==="dg"?"Importar planilha de diagnóstico":"Importar planilha pronta";
+  $("impAjuda").innerHTML=modo==="dg"
+    ?"Use quando o DG foi anotado em outro lugar. Precisa das colunas <b>Brinco</b> e <b>DG</b> (Data DG é opcional). O DG vai para a inseminação do brinco nesta propriedade; brincos que não estão na IATF entram como <b>sem IATF</b>, igual ao lançamento manual."
+    :"A primeira linha com <b>Brinco</b> é o cabeçalho. Colunas reconhecidas: Brinco, Sêmen/Touro, Partida, Inseminador, Potreiro/Lote, Data, Observação, DG e Data DG. A ordem das colunas não importa. Os dados entram na propriedade selecionada.";
+}
 
 // ---------- listas ----------
 function renderSelects(){
@@ -548,7 +562,8 @@ $("tbIA").onclick=async e=>{
 };
 
 // ---------- diagnóstico ----------
-$("dgBtns").innerHTML=DGS.map((d,i)=>`<button class="t${i}" data-dg="${d}">${d}</button>`).join("");
+// Botões só com os 3 resultados usados no curral (Invernar e Invernar prenha continuam valendo na importação e nos resumos)
+$("dgBtns").innerHTML=DGS.slice(0,3).map((d,i)=>`<button class="t${i}" data-dg="${d}">${d}</button>`).join("");
 $("filtroDG").innerHTML+=DGS.map(d=>`<option>${d}</option>`).join("");
 function animais(){const m=new Map();ia().forEach(r=>{const k=chave(r.brinco),a=m.get(k);if(!a||(r.data||"")>(a.data||"")||((r.data||"")===(a.data||"")&&(r.criado||0)>(a.criado||0)))m.set(k,r);});return [...m.values()];}
 function mostrarInfo(){
@@ -579,13 +594,21 @@ $("dgBtns").onclick=async e=>{
 };
 $("filtroDG").onchange=renderDG;
 function renderDG(){
-  const a=[...animais(),...todos().filter(r=>r.semIA)].sort((x,y)=>x.brinco.localeCompare(y.brinco,"pt-BR",{numeric:true})), f=$("filtroDG").value;
+  // diagnosticadas primeiro, a última lançada no topo; depois as que ainda faltam, por brinco
+  const a=[...animais(),...todos().filter(r=>r.semIA)].sort((x,y)=>(!!y.dg-!!x.dg)||(x.dg?(y.atualizado||0)-(x.atualizado||0):x.brinco.localeCompare(y.brinco,"pt-BR",{numeric:true}))), f=$("filtroDG").value;
   $("listaBrincos").innerHTML=a.filter(r=>!r.semIA).map(r=>`<option value="${esc(r.brinco)}">`).join("");
   $("qtdDG").textContent=`(${a.filter(r=>r.dg).length} de ${a.length} diagnosticadas)`;
   const l=a.filter(r=>!f||(f==="__sem"?!r.dg:r.dg===f));
-  $("tbDG").innerHTML=l.map(r=>`<tr><td><b>${esc(r.brinco)}</b>${r.semIA?' <span class="tag tsem">sem IATF</span>':""}</td><td>${esc(r.semen)}</td><td>${esc(r.insem)}</td><td>${esc(r.potreiro)}</td><td>${fmtD(r.data)}</td><td>${tagDG(r.dg)||'<span class="msg">—</span>'}</td><td>${fmtD(r.dgData)}</td><td>${r.dg?`<button class="ic del" data-limpa="${esc(r.id)}" aria-label="Apagar DG">✕</button>`:`<button class="ic" data-faz="${esc(r.brinco)}">Fazer DG</button>`}</td></tr>`).join("")
+  $("tbDG").innerHTML=l.map((r,i)=>`<tr${i===0&&r.dg?' class="editing" title="Último DG lançado"':""}><td><b>${esc(r.brinco)}</b>${r.semIA?' <span class="tag tsem">sem IATF</span>':""}</td><td>${esc(r.semen)}</td><td>${esc(r.insem)}</td><td>${esc(r.potreiro)}</td><td>${fmtD(r.data)}</td><td>${tagDG(r.dg)||'<span class="msg">—</span>'}</td><td>${fmtD(r.dgData)}</td><td>${r.dg?`<button class="ic del" data-limpa="${esc(r.id)}" aria-label="Apagar DG">✕</button>`:`<button class="ic" data-faz="${esc(r.brinco)}">Fazer DG</button>`}</td></tr>`).join("")
     ||`<tr><td colspan="8" class="empty">Nenhum animal neste filtro.</td></tr>`;
+  ajustaSeis();
 }
+function ajustaSeis(){ // caixa da lista mostra cabeçalho + 6 animais, em qualquer tamanho de tela
+  const caixa=$("tbDG").closest(".tbl"), th=caixa.querySelector("thead tr"), tr=$("tbDG").querySelector("tr");
+  if(!tr||!caixa.offsetParent) return;
+  caixa.style.maxHeight=Math.ceil(th.getBoundingClientRect().height+tr.getBoundingClientRect().height*6+2)+"px";
+}
+window.addEventListener("resize",()=>{if(aba==="dg") ajustaSeis();});
 $("tbDG").onclick=async e=>{
   const l=e.target.closest("[data-limpa]"), f=e.target.closest("[data-faz]");
   if(l){const r=todos().find(x=>x.id===l.dataset.limpa); if(r&&await confirmar("Apagar o DG do brinco "+r.brinco+"?")) mudaRec(r.id,x=>x.semIA?null:({...x,dg:"",dgData:""}));}
@@ -602,12 +625,15 @@ function tabelaIA(){
 }
 const pct=(n,d)=>d?Math.round(n/d*1000)/10:null;
 const fmtP=v=>v==null?"–":v.toFixed(1).replace(".",",")+"%";
+// Colunas de DG nos resumos: Prenha, Vazia, Prenha de touro; Invernar/Invernar prenha só se existirem na propriedade
+let DGR=DGS.slice(0,3);
+const atualizaDGR=()=>{DGR=DGS.filter((d,i)=>i<3||todos().some(r=>r.dg===d));};
 function linha(nome,l){
-  const diag=l.filter(r=>r.dg).length, c=DGS.map(d=>l.filter(r=>r.dg===d).length), iatf=c[0]+c[3];
-  return {nome,insem:l.length,diag,c,iatf,total:iatf+c[2],sem:l.length-diag};
+  const n=d=>l.filter(r=>r.dg===d).length, diag=l.filter(r=>r.dg).length, c=DGR.map(n), iatf=n("Prenha")+n("Invernar prenha");
+  return {nome,insem:l.length,diag,c,iatf,total:iatf+n("Prenha de touro"),sem:l.length-diag};
 }
 function agrupa(campo){const a=animais(); return {linhas:ordena([...new Set(a.map(r=>g(r,campo)))]).map(k=>linha(k,a.filter(r=>g(r,campo)===k))),tot:linha("TOTAL",a)};}
-const headDG=n=>[n,"Inseminadas","Diagnosticadas",...DGS.flatMap(d=>[d,"%"]),"Prenhez IATF %","Prenhez total %","Sem DG"];
+const headDG=n=>[n,"Inseminadas","Diagnosticadas",...DGR.flatMap(d=>[d,"%"]),"Prenhez IATF %","Prenhez total %","Sem DG"];
 const rowDG=(x,txt)=>[x.nome,x.insem,x.diag,...x.c.flatMap(n=>[n,txt?fmtP(pct(n,x.diag)):pct(n,x.diag)]),txt?fmtP(pct(x.iatf,x.diag)):pct(x.iatf,x.diag),txt?fmtP(pct(x.total,x.diag)):pct(x.total,x.diag),x.sem];
 const GRUPOS=[["potreiro","Potreiro (lote)"],["semen","Touro (sêmen)"],["insem","Inseminador"]];
 function htmlTab(head,body,tot){
@@ -615,7 +641,7 @@ function htmlTab(head,body,tot){
   return `<div class="tbl"><table><thead><tr>${head.map((h,i)=>`<th class="${i?"n":""}">${esc(h)}</th>`).join("")}</tr></thead><tbody>${body.map(r=>`<tr>${r.map(td).join("")}</tr>`).join("")}<tr class="tot">${tot.map(td).join("")}</tr></tbody></table></div>`;
 }
 function renderResumos(){
-  const t=tabelaIA();
+  atualizaDGR(); const t=tabelaIA();
   $("resIA").innerHTML=t.body.length?htmlTab(t.head,t.body,t.tot):'<div class="empty">As contagens aparecem aqui assim que houver inseminações.</div>';
   const fora=todos().filter(r=>r.semIA&&r.dg);
   $("resDG").innerHTML=(fora.length?`<div class="info"><b>⚠ ${fora.length} vaca${fora.length>1?"s":""} com DG sem registro de IATF</b> (não ${fora.length>1?"entram":"entra"} nos percentuais): ${DGS.map(d=>[d,fora.filter(r=>r.dg===d).length]).filter(x=>x[1]).map(([d,n])=>esc(d)+" "+n).join(" · ")}. Brincos: ${fora.map(r=>esc(r.brinco)).join(", ")}.</div>`:"")+GRUPOS.map(([c,n])=>{const a=agrupa(c);return `<h3>Por ${n.toLowerCase()}</h3>`+(a.linhas.length?htmlTab(headDG(n),a.linhas.map(x=>rowDG(x,1)),rowDG(a.tot,1)):'<div class="empty">Sem dados.</div>');}).join("");
@@ -634,6 +660,7 @@ const logoPronta=new Promise(res=>{
 const H=a=>(a.cab=true,a); // linha de cabeçalho (negrito, fundo verde)
 $("btnExcel").onclick=async()=>{
   const p=P(); if(!p) return;
+  atualizaDGR();
   if(!window.ExcelJS) return status("O gerador de planilha ainda não carregou. Abra o app uma vez com sinal e tente de novo.",1);
   await logoPronta;
   const wb=new ExcelJS.Workbook(); wb.creator="MVR Assessoria Veterinária";
@@ -750,6 +777,25 @@ $("impArq").onchange=async e=>{
         obs:String(o.obs??"").trim(),data:normData(o.data),dg,dgData:dg?normData(o.dgData):"",semIA:/sem registro/i.test(semAcento(o.situacao))});
     }
     if(!recs.length) throw new Error("A planilha não tem linhas com brinco preenchido.");
+    if(impModo==="dg"){ // só o diagnóstico: casa cada brinco com a inseminação dele
+      if(!t.campos.includes("dg")) throw new Error("Não achei a coluna DG. O cabeçalho precisa ter Brinco e DG (ou Diagnóstico / Resultado).");
+      const comDG=recs.filter(r=>r.dg), achados=comDG.filter(r=>ultimaIA(r.brinco)), fora=comDG.filter(r=>!ultimaIA(r.brinco));
+      const jaTinha=achados.filter(r=>{const x=ultimaIA(r.brinco); return x.dg&&x.dg!==r.dg;}).length;
+      const contDG=new Map(); comDG.forEach(r=>contDG.set(chave(r.brinco),(contDG.get(chave(r.brinco))||0)+1));
+      const rep=[...contDG.entries()].filter(([,n])=>n>1).map(([k])=>k);
+      impDados={recs:comDG,arquivo:f.name};
+      $("impPrev").innerHTML=`<b>${esc(f.name)}</b>${planilhas.length>1?` · aba <b>${esc(t.nome)}</b>`:""}<br>
+        <b>${comDG.length}</b> brinco${comDG.length!==1?"s":""} com DG: ${DGS.map(d=>[d,comDG.filter(r=>r.dg===d).length]).filter(x=>x[1]).map(([d,n])=>esc(d)+" "+n).join(" · ")||"—"}<br>
+        ✓ ${achados.length} encontrado${achados.length!==1?"s":""} na IATF desta propriedade
+        ${fora.length?`<br><span class="err">⚠ ${fora.length} brinco${fora.length!==1?"s":""} não ${fora.length!==1?"estão":"está"} na IATF e ${fora.length!==1?"entram":"entra"} como "sem IATF": ${fora.slice(0,12).map(r=>esc(r.brinco)).join(", ")}${fora.length>12?"…":""}</span>`:""}
+        ${jaTinha?`<br><span class="err">⚠ ${jaTinha} brinco${jaTinha!==1?"s":""} já ${jaTinha!==1?"tinham":"tinha"} outro DG no app e ${jaTinha!==1?"serão trocados":"será trocado"} pelo da planilha.</span>`:""}
+        ${rep.length?`<br><span class="err">⚠ Brinco repetido na planilha (vale a última linha): ${rep.slice(0,8).map(esc).join(", ")}</span>`:""}
+        ${dgRuim.size?`<br><span class="err">⚠ DG não reconhecido (linha ignorada): ${[...dgRuim].slice(0,8).map(esc).join(", ")}</span>`:""}
+        ${recs.length>comDG.length?`<br>${recs.length-comDG.length} linha${recs.length-comDG.length!==1?"s":""} sem DG ${recs.length-comDG.length!==1?"serão ignoradas":"será ignorada"}.`:""}
+        <br>Destino: <b>${esc(P()?.nome||"")}</b>`;
+      $("impOpt").hidden=true; $("impActs").hidden=!comDG.length; $("impOk").textContent=`Importar ${comDG.length} DG${comDG.length!==1?"s":""}`;
+      return;
+    }
     const noApp=new Set(todos().map(r=>chave(r.brinco)));
     const jaExiste=recs.filter(r=>noApp.has(chave(r.brinco))).length;
     const cont=new Map(); recs.forEach(r=>cont.set(chave(r.brinco),(cont.get(chave(r.brinco))||0)+1));
@@ -771,6 +817,17 @@ $("impArq").onchange=async e=>{
 };
 $("impOk").onclick=()=>{
   if(!impDados||!P()) return;
+  if(impModo==="dg"){
+    let nIA=0,nFora=0;
+    for(const r of impDados.recs){
+      const ex=ultimaIA(r.brinco)||semIA(r.brinco);
+      if(ex){ salvarRecObj({...est.recs[ex.id],dg:r.dg,dgData:r.dgData}); ex.semIA?nFora++:nIA++; }
+      else{ salvarRecObj({id:uid(),pid:atual,criado:Date.now(),brinco:r.brinco,semen:"",partida:"",insem:"",potreiro:"",obs:"Sem registro de IATF",data:"",dg:r.dg,dgData:r.dgData,semIA:true}); nFora++; }
+    }
+    depoisDeGravar(); limparImp(); renderTudo(); $("cardImp").open=false;
+    msg("msgDG",`Importado: ${nIA} DG${nIA!==1?"s":""} nas vacas da IATF${nFora?`, ${nFora} sem IATF`:""}.`);
+    return;
+  }
   const pular=!$("impOpt").hidden&&$("impPular").checked, novos=[]; let atualizados=0, pulados=0;
   for(const r of impDados.recs){
     const ex=pular?(r.semIA?semIA(r.brinco):ultimaIA(r.brinco)):null;
