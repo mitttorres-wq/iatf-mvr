@@ -72,6 +72,16 @@ button:disabled{opacity:.5;cursor:default}
 .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
 .msg{font-size:13px;color:var(--muted)}.err{color:var(--warn);font-weight:600}
 .tbl{overflow:auto;max-height:62vh;border:1px solid var(--line);border-radius:8px}
+.opc{text-transform:none;letter-spacing:0;font-weight:400}
+.prefVal{flex:0 0 7.5em!important;width:7.5em;background:var(--accent-soft)!important;font-weight:600}
+.prefPrev{min-height:0;margin-top:3px}
+details.dataf{margin:-4px 0 12px;padding:8px 10px;background:var(--accent-soft);border-radius:8px}
+details.dataf summary{cursor:pointer;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;list-style:none}
+details.dataf summary::-webkit-details-marker{display:none}
+details.dataf summary .l{display:inline;margin:0}
+details.dataf .row{margin-top:8px;align-items:center}
+details.dataf .row input[type=date]{max-width:200px}
+details.dataf .rep{margin:0}
 .tbl.seis{max-height:calc(6 * 38px + 34px)} /* cabeçalho + 6 animais; o resto rola dentro da caixa */
 table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;white-space:nowrap}
@@ -139,8 +149,13 @@ body{margin:0}
   <section id="aba-ia" class="aba" hidden>
     <div class="card">
       <div class="head"><h2 id="tituloIA">Nova inseminação</h2></div>
+      <details class="dataf" data-campo="fData"><summary><span class="l">Data</span> <b class="dataTxt"></b> <span class="msg">· toque para mudar</span></summary>
+        <div class="row"><input type="date" id="fData" aria-label="Data da inseminação"><label class="rep"><input type="checkbox" id="rData" checked>repetir</label></div></details>
       <div class="grid">
-        <div><label class="l" for="fBrinco">Brinco</label><div class="row"><input id="fBrinco" autocomplete="off" inputmode="numeric" placeholder="Nº do brinco"><button type="button" class="ic tecl" data-tecl="fBrinco">ABC</button></div></div>
+        <div><label class="l" for="fChip">Chip <span class="opc">(opcional)</span></label><div class="row"><input id="fChip" autocomplete="off" inputmode="numeric" placeholder="Leia com o bastão ou digite"><button type="button" class="ic tecl" data-tecl="fChip">ABC</button></div></div>
+        <div><div class="lbl"><label class="l" for="fBrinco">Brinco</label><label class="rep"><input type="checkbox" class="prefOn" data-par="f">prefixo</label></div>
+          <div class="row"><input class="prefVal" data-par="f" inputmode="numeric" autocomplete="off" placeholder="prefixo" aria-label="Prefixo do brinco" hidden><input id="fBrinco" autocomplete="off" inputmode="numeric" placeholder="Nº do brinco"><button type="button" class="ic tecl" data-tecl="fBrinco">ABC</button></div>
+          <div class="msg prefPrev" data-par="f"></div></div>
         <div><div class="lbl"><label class="l" for="fSemen">Sêmen (touro)</label><label class="rep"><input type="checkbox" id="rSemen" checked>repetir</label></div>
           <div class="row"><select id="fSemen" data-lista="semen"></select><button class="ic" data-add="semen" aria-label="Adicionar sêmen">+</button><button class="ic del" data-rem="semen" aria-label="Remover sêmen">−</button></div></div>
         <div><div class="lbl"><label class="l" for="fPartida">Partida</label><label class="rep"><input type="checkbox" id="rPartida" checked>repetir</label></div>
@@ -149,8 +164,6 @@ body{margin:0}
           <div class="row"><select id="fInsem" data-lista="insem"></select><button class="ic" data-add="insem" aria-label="Adicionar inseminador">+</button><button class="ic del" data-rem="insem" aria-label="Remover inseminador">−</button></div></div>
         <div><div class="lbl"><label class="l" for="fPotreiro">Potreiro (lote)</label><label class="rep"><input type="checkbox" id="rPotreiro" checked>repetir</label></div>
           <div class="row"><select id="fPotreiro" data-lista="potreiro"></select><button class="ic" data-add="potreiro" aria-label="Adicionar potreiro">+</button><button class="ic del" data-rem="potreiro" aria-label="Remover potreiro">−</button></div></div>
-        <div><div class="lbl"><label class="l" for="fData">Data</label><label class="rep"><input type="checkbox" id="rData" checked>repetir</label></div>
-          <input type="date" id="fData"></div>
         <div class="full"><label class="l" for="fObs">Observação</label><input id="fObs" autocomplete="off"></div>
       </div>
       <div class="acts">
@@ -160,7 +173,7 @@ body{margin:0}
       </div>
     </div>
     <details class="card" id="cardImp">
-      <summary><h2 style="display:inline" id="impTitulo">Importar planilha pronta</h2> <span class="msg">(.xlsx ou .csv)</span></summary>
+      <summary><h2 style="display:inline" id="impTitulo">Importar planilha de inseminação</h2> <span class="msg">(.xlsx ou .csv)</span></summary>
       <p class="msg" id="impAjuda">A primeira linha com <b>Brinco</b> é o cabeçalho. Colunas reconhecidas: Brinco, Sêmen/Touro, Partida, Inseminador, Potreiro/Lote, Data, Observação, DG e Data DG. A ordem das colunas não importa. Os dados entram na propriedade selecionada.</p>
       <input type="file" id="impArq" accept=".xlsx,.csv" aria-label="Escolher planilha">
       <div id="impPrev" class="info" hidden></div>
@@ -171,7 +184,7 @@ body{margin:0}
       <div class="head"><h2>Inseminações <span id="qtdIA" class="msg"></span></h2><span class="sp"></span><input id="buscaIA" class="filtro" placeholder="Filtrar…" aria-label="Filtrar inseminações"></div>
       <div id="repIA" class="info" style="margin:0 0 10px" hidden></div>
       <div class="acts" style="margin:0 0 10px"><button id="btnExcSel" class="del" disabled>Excluir selecionadas</button><button id="btnLimpaSel" class="sec" hidden>Desmarcar</button><span class="msg">Marque as caixas para excluir várias; a caixa do cabeçalho marca todas as linhas que estão na tela.</span></div>
-      <div class="tbl"><table><thead><tr><th><input type="checkbox" id="selTodas" class="chk" aria-label="Selecionar todas as linhas da tela"></th><th class="n">#</th><th>Brinco</th><th>Sêmen</th><th>Partida</th><th>Inseminador</th><th>Potreiro</th><th>Data</th><th>Obs.</th><th>DG</th><th></th></tr></thead><tbody id="tbIA"></tbody></table></div>
+      <div class="tbl seis"><table><thead><tr><th><input type="checkbox" id="selTodas" class="chk" aria-label="Selecionar todas as linhas da tela"></th><th class="n">#</th><th>Brinco</th><th>Chip</th><th>Sêmen</th><th>Partida</th><th>Inseminador</th><th>Potreiro</th><th>Data</th><th>Obs.</th><th>DG</th><th></th></tr></thead><tbody id="tbIA"></tbody></table></div>
       <p class="msg">Toque numa linha para editar.</p>
     </div>
   </section>
@@ -179,9 +192,13 @@ body{margin:0}
   <section id="aba-dg" class="aba" hidden>
     <div class="card">
       <div class="head"><h2>Diagnóstico de gestação</h2></div>
+      <details class="dataf" data-campo="dData"><summary><span class="l">Data do DG</span> <b class="dataTxt"></b> <span class="msg">· toque para mudar</span></summary>
+        <div class="row"><input type="date" id="dData" aria-label="Data do diagnóstico"><label class="rep"><input type="checkbox" id="rDataDG" checked>repetir</label></div></details>
       <div class="grid">
-        <div><label class="l" for="dBrinco">Brinco</label><div class="row"><input id="dBrinco" list="listaBrincos" autocomplete="off" inputmode="numeric" placeholder="Digite o brinco"><button type="button" class="ic tecl" data-tecl="dBrinco">ABC</button></div><datalist id="listaBrincos"></datalist></div>
-        <div><div class="lbl"><label class="l" for="dData">Data do DG</label><label class="rep"><input type="checkbox" id="rDataDG" checked>repetir</label></div><input type="date" id="dData"></div>
+        <div><label class="l" for="dChip">Chip <span class="opc">(opcional)</span></label><div class="row"><input id="dChip" autocomplete="off" inputmode="numeric" placeholder="Leia com o bastão ou digite"><button type="button" class="ic tecl" data-tecl="dChip">ABC</button></div></div>
+        <div><div class="lbl"><label class="l" for="dBrinco">Brinco</label><label class="rep"><input type="checkbox" class="prefOn" data-par="d">prefixo</label></div>
+          <div class="row"><input class="prefVal" data-par="d" inputmode="numeric" autocomplete="off" placeholder="prefixo" aria-label="Prefixo do brinco" hidden><input id="dBrinco" list="listaBrincos" autocomplete="off" inputmode="numeric" placeholder="Digite o brinco"><button type="button" class="ic tecl" data-tecl="dBrinco">ABC</button></div>
+          <div class="msg prefPrev" data-par="d"></div><datalist id="listaBrincos"></datalist></div>
       </div>
       <div id="infoIA" class="info" hidden></div>
       <label class="l" style="margin-top:14px">Resultado do DG</label>
@@ -263,7 +280,7 @@ document.addEventListener("click",e=>{
   try{localStorage.setItem("iatf_tecl",JSON.stringify(modoTecl))}catch{}
   aplicaTecl(id); const el=$(id); el.blur(); setTimeout(()=>el.focus(),60); // reabre o teclado no novo modo
 });
-["fBrinco","dBrinco"].forEach(aplicaTecl);
+["fBrinco","dBrinco","fChip","dChip"].forEach(aplicaTecl);
 function perguntar(txt,valor,comCampo=true,numerico=false){
   return new Promise(res=>{
     const d=$("dlg"); $("dlgTxt").textContent=txt; $("dlgCampo").hidden=!comCampo; $("dlgIn").value=valor||"";
@@ -283,6 +300,7 @@ const confirmar=t=>perguntar(t,"",false);
 const EK="iatf_pwa_estado", FK="iatf_pwa_fila", CK="iatf_pwa_cfg";
 const lerJSON=k=>{try{return JSON.parse(ls.get(k)||"null")}catch{return null}};
 let est=lerJSON(EK)||{props:{},listas:{semen:[],partida:[],insem:[],atualizado:0},recs:{},desde:0};
+est.chips=est.chips||{}; // id -> ligação chip ↔ brinco ({pid, chip, brinco, atualizado, excluido})
 let fila=lerJSON(FK)||{};
 let cfg=lerJSON(CK)||{url:"",chave:""};
 let ultimaSync=Number(ls.get("iatf_pwa_ultima")||0), erroSync="", sincronizando=false;
@@ -301,14 +319,16 @@ function recompor(){
 const nomeProp=pid=>est.props[pid]?.nome||"";
 const paraLinha={
   rec:r=>({id:r.id,propriedade_id:r.pid,propriedade:nomeProp(r.pid),brinco:r.brinco,semen:r.semen,partida:r.partida,inseminador:r.insem,potreiro:r.potreiro,
-    data_ia:r.data,observacao:r.obs,dg:r.dg,data_dg:r.dgData,sem_iatf:r.semIA?"sim":"",criado:r.criado,atualizado:r.atualizado,excluido:r.excluido?"sim":""}),
+    data_ia:r.data,observacao:r.obs,dg:r.dg,data_dg:r.dgData,sem_iatf:r.semIA?"sim":"",criado:r.criado,atualizado:r.atualizado,excluido:r.excluido?"sim":"",chip:r.chip||""}),
+  chip:c=>({id:c.id,propriedade_id:c.pid,propriedade:nomeProp(c.pid),chip:c.chip,brinco:c.brinco,atualizado:c.atualizado,excluido:c.excluido?"sim":""}),
   prop:p=>({id:p.id,nome:p.nome,potreiros:JSON.stringify(p.potreiros||[]),atualizado:p.atualizado,excluido:p.excluido?"sim":""}),
   listas:l=>({id:"listas",valores:JSON.stringify({semen:l.semen,partida:l.partida,insem:l.insem}),atualizado:l.atualizado}),
 };
 const jsonSeguro=(t,pad)=>{try{return JSON.parse(t)}catch{return pad}};
 const deLinha={
   rec:o=>({id:o.id,pid:o.propriedade_id,brinco:o.brinco,semen:o.semen,partida:o.partida,insem:o.inseminador,potreiro:o.potreiro,data:o.data_ia,obs:o.observacao,
-    dg:o.dg,dgData:o.data_dg,semIA:o.sem_iatf==="sim",criado:Number(o.criado||0),atualizado:Number(o.atualizado||0),excluido:o.excluido==="sim"}),
+    dg:o.dg,dgData:o.data_dg,semIA:o.sem_iatf==="sim",criado:Number(o.criado||0),atualizado:Number(o.atualizado||0),excluido:o.excluido==="sim",chip:o.chip}),
+  chip:o=>({id:o.id,pid:o.propriedade_id,chip:o.chip,brinco:o.brinco,atualizado:Number(o.atualizado||0),excluido:o.excluido==="sim"}),
   prop:o=>({id:o.id,nome:o.nome,potreiros:jsonSeguro(o.potreiros,[]),atualizado:Number(o.atualizado||0),excluido:o.excluido==="sim"}),
   listas:o=>({...jsonSeguro(o.valores,{}),atualizado:Number(o.atualizado||0)}),
 };
@@ -318,6 +338,24 @@ function enfileirar(aba,obj){
 }
 // ---- gravações locais ----
 function salvarRecObj(r){r.atualizado=Date.now(); est.recs[r.id]=r; enfileirar("rec",r);}
+// ---- chip eletrônico ↔ brinco (por propriedade) ----
+const chaveChip=c=>String(c??"").replace(/\s+/g,"").toLowerCase();
+const idChip=(pid,c)=>pid+"_"+chaveChip(c);
+function brincoDoChip(c){
+  if(!chaveChip(c)) return "";
+  const m=est.chips[idChip(atual,c)]; if(m&&!m.excluido&&m.brinco) return m.brinco;
+  const r=todos().find(x=>x.chip&&chaveChip(x.chip)===chaveChip(c)); return r?r.brinco:"";
+}
+function chipDoBrinco(b){
+  const k=chave(b), m=Object.values(est.chips).find(x=>x.pid===atual&&!x.excluido&&chave(x.brinco)===k);
+  if(m) return m.chip; const r=todos().find(x=>x.chip&&chave(x.brinco)===k); return r?r.chip:"";
+}
+function ligaChip(c,brinco){ // grava (ou troca) a ligação chip -> brinco desta propriedade
+  c=String(c??"").trim(); brinco=String(brinco??"").trim(); if(!chaveChip(c)||!brinco) return false;
+  const id=idChip(atual,c), at=est.chips[id];
+  if(at&&!at.excluido&&chave(at.brinco)===chave(brinco)) return false;
+  est.chips[id]={id,pid:atual,chip:c,brinco,atualizado:Date.now(),excluido:false}; enfileirar("chip",est.chips[id]); return true;
+}
 const salvarListas=()=>{est.listas={...listas,atualizado:Date.now()}; enfileirar("listas",est.listas); depoisDeGravar();};
 const salvarProp=p=>{const o={...(est.props[p.id]||{}),id:p.id,nome:p.nome,potreiros:[...p.potreiros],excluido:false,atualizado:Date.now()}; est.props[p.id]=o; enfileirar("prop",o);
   // o nome da propriedade vai junto em cada linha da planilha: atualiza as linhas dela se o nome mudou
@@ -336,8 +374,15 @@ async function sincronizar(manual){
   if(!navigator.onLine){ erroSync=""; atualizaStatus(); if(manual) status("Sem sinal agora. Os lançamentos estão salvos no aparelho.",1); return; }
   sincronizando=true; status("Sincronizando com a planilha…");
   try{
-    // 1) envia o que foi feito aqui, em lotes
-    const itens=Object.entries(fila);
+    // 0) planilha com script antigo não guarda chip: descobre a versão antes de mandar dados de chip
+    if(!(est.versaoPl>=2)){
+      const r0=await fetchT(`${cfg.url}?chave=${encodeURIComponent(cfg.chave)}&desde=${Date.now()}`); const j0=await r0.json();
+      if(j0.ok&&(j0.versao||1)>=2&&!(est.versaoPl>=2)){ // acabou de ser atualizada: reenvia o que tem chip
+        est.versaoPl=j0.versao; Object.values(est.chips).forEach(c=>enfileirar("chip",c)); Object.values(est.recs).filter(r=>r.chip).forEach(r=>enfileirar("rec",r)); persistir();
+      } else if(j0.ok) est.versaoPl=j0.versao||1;
+    }
+    // 1) envia o que foi feito aqui, em lotes (ligações de chip só se a planilha já tiver a aba Chips)
+    const itens=Object.entries(fila).filter(([,e])=>e.aba!=="chip"||est.versaoPl>=2);
     for(let i=0;i<itens.length;i+=250){
       const lote=itens.slice(i,i+250);
       const r=await fetchT(cfg.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({chave:cfg.chave,ops:lote.map(([,e])=>({aba:e.aba,linha:e.linha}))})});
@@ -352,10 +397,12 @@ async function sincronizar(manual){
     const aplica=(aba,o)=>{
       const n=deLinha[aba](o), k=aba==="listas"?"listas":aba+":"+n.id; if(fila[k]) return; // alteração local ainda não enviada vence
       if(aba==="listas"){ if(n.atualizado>(est.listas.atualizado||0)){est.listas=n; mudou=true;} return; }
-      const alvo=aba==="rec"?est.recs:est.props, at=alvo[n.id];
+      const alvo=aba==="rec"?est.recs:aba==="chip"?est.chips:est.props, at=alvo[n.id];
+      if(aba==="rec"&&n.chip===undefined) n.chip=at?.chip||""; // planilha antiga sem coluna chip: não apaga o chip daqui
       if(!at||n.atualizado>=(at.atualizado||0)){alvo[n.id]=n; mudou=true;}
     };
-    (j.prop||[]).forEach(o=>aplica("prop",o)); (j.listas||[]).forEach(o=>aplica("listas",o)); (j.rec||[]).forEach(o=>aplica("rec",o));
+    if(j.versao) est.versaoPl=j.versao;
+    (j.prop||[]).forEach(o=>aplica("prop",o)); (j.listas||[]).forEach(o=>aplica("listas",o)); (j.rec||[]).forEach(o=>aplica("rec",o)); (j.chip||[]).forEach(o=>aplica("chip",o));
     est.desde=Math.max(0,Number(j.agora)-120000); // 2 min de folga
     ultimaSync=Date.now(); ls.set("iatf_pwa_ultima",String(ultimaSync)); erroSync="";
     persistir();
@@ -398,7 +445,7 @@ $("cfgSalvar").onclick=async()=>{
   const c=lerCfgTela(); if(!await testar(c)) return;
   const trocou=c.url!==cfg.url; cfg=c; ls.set(CK,JSON.stringify(cfg));
   if(trocou){ // planilha nova: manda tudo o que está no aparelho e baixa tudo
-    est.desde=0; Object.values(est.props).forEach(p=>enfileirar("prop",p)); Object.values(est.recs).forEach(r=>enfileirar("rec",r));
+    est.desde=0; est.versaoPl=0; Object.values(est.props).forEach(p=>enfileirar("prop",p)); Object.values(est.recs).forEach(r=>enfileirar("rec",r)); Object.values(est.chips).forEach(c=>enfileirar("chip",c));
     if(est.listas.atualizado) enfileirar("listas",est.listas); persistir();
   }
   $("dlgCfg").close(); sincronizar(true);
@@ -436,6 +483,7 @@ function renderProps(){
   $("aviso").hidden=tem; if(!tem&&carregado) $("aviso").innerHTML="Nenhuma propriedade cadastrada. Toque em <b>+ Propriedade</b> para começar.";
   document.querySelectorAll(".aba").forEach(s=>s.hidden=!tem||s.id!=="aba-"+aba);
   $("btnRenProp").disabled=$("btnExcel").disabled=!tem;
+  if(tem) mostraPref(); // prefixo é de cada propriedade
 }
 $("btnNovaProp").onclick=async()=>{
   const nome=await perguntar("Nome da nova propriedade:"); if(!nome) return;
@@ -447,7 +495,7 @@ $("selProp").onchange=e=>{atual=e.target.value; ls.set("iatf_prop",atual); editI
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b)); aba=b.dataset.aba; renderProps();
   if(aba==="ia"||aba==="dg") posicionaImp();
-  if(aba==="dg") ajustaSeis();
+  if(aba==="dg") ajustaSeis("tbDG"); if(aba==="ia") ajustaSeis("tbIA");
 });
 // O mesmo cartão de importação aparece na aba Inseminação (importa IATF) e na aba Diagnóstico (importa DG)
 let impModo="ia";
@@ -455,7 +503,7 @@ function posicionaImp(){
   const card=$("cardImp"), modo=aba==="dg"?"dg":"ia"; if(modo===impModo&&card.parentElement.id==="aba-"+aba) return;
   impModo=modo; limparImp(); card.open=false;
   const sec=$("aba-"+aba); sec.insertBefore(card,sec.children[1]); // logo abaixo do formulário
-  $("impTitulo").textContent=modo==="dg"?"Importar planilha de diagnóstico":"Importar planilha pronta";
+  $("impTitulo").textContent=modo==="dg"?"Importar planilha de diagnóstico":"Importar planilha de inseminação";
   $("impAjuda").innerHTML=modo==="dg"
     ?"Use quando o DG foi anotado em outro lugar. Precisa das colunas <b>Brinco</b> e <b>DG</b> (Data DG é opcional). O DG vai para a inseminação do brinco nesta propriedade; brincos que não estão na IATF entram como <b>sem IATF</b>, igual ao lançamento manual."
     :"A primeira linha com <b>Brinco</b> é o cabeçalho. Colunas reconhecidas: Brinco, Sêmen/Touro, Partida, Inseminador, Potreiro/Lote, Data, Observação, DG e Data DG. A ordem das colunas não importa. Os dados entram na propriedade selecionada.";
@@ -489,19 +537,66 @@ const chave=b=>String(b).trim().toLowerCase();
 const ia=()=>todos().filter(r=>!r.semIA); // vacas que estão na IATF
 const semIA=b=>todos().find(r=>r.semIA&&chave(r.brinco)===chave(b)); // DG de brinco que não está na IATF
 function ultimaIA(brinco){const k=chave(brinco);return ia().filter(r=>chave(r.brinco)===k).sort((a,b)=>(a.data||"").localeCompare(b.data||"")||(a.criado||0)-(b.criado||0)).pop();}
+// ---- prefixo do brinco (rastreabilidade): guardado por propriedade neste aparelho ----
+const prefKey=()=>"iatf_pref_"+atual;
+const pref=()=>lerJSON(prefKey())||{on:false,v:""};
+function mostraPref(){
+  const p=pref();
+  document.querySelectorAll(".prefOn").forEach(c=>c.checked=p.on);
+  document.querySelectorAll(".prefVal").forEach(i=>{i.hidden=!p.on; if(document.activeElement!==i) i.value=p.v;});
+  ["f","d"].forEach(par=>{
+    const el=$(par+"Brinco"), prev=document.querySelector(`.prefPrev[data-par="${par}"]`), v=el.value.trim();
+    prev.textContent=p.on&&p.v&&v&&el.dataset.completo!=="1"?`Brinco que será salvo: ${p.v}${v}`:"";
+  });
+}
+document.querySelectorAll(".prefOn").forEach(c=>c.onchange=()=>{const p=pref(); p.on=c.checked; ls.set(prefKey(),JSON.stringify(p)); mostraPref(); const i=document.querySelector(`.prefVal[data-par="${c.dataset.par}"]`); if(p.on&&!p.v) i.focus(); else $(c.dataset.par+"Brinco").focus();});
+document.querySelectorAll(".prefVal").forEach(i=>{
+  i.oninput=()=>{const p=pref(); p.v=i.value.trim(); ls.set(prefKey(),JSON.stringify(p)); mostraPref();};
+  i.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault(); $(i.dataset.par+"Brinco").focus();}});
+});
+function brincoF(id){ // número digitado + prefixo (quando ligado); brinco vindo do chip ou da edição já é completo
+  const el=$(id), v=el.value.trim(); if(!v) return "";
+  if(el.dataset.completo==="1") return v;
+  const p=pref(); return p.on&&p.v?p.v+v:v;
+}
+function poeBrincoCompleto(id,b){const el=$(id); el.value=b; el.dataset.completo="1"; mostraPref();}
+["fBrinco","dBrinco"].forEach(id=>$(id).addEventListener("input",()=>{$(id).dataset.completo=""; mostraPref();}));
+// ---- leitura do chip (bastão em modo teclado digita o número e aperta Enter) ----
+function lerChip(par,salvar){
+  const c=$(par+"Chip").value.trim(); if(!c) return;
+  const b=brincoDoChip(c), m=par==="f"?"msgIA":"msgDG";
+  if(b){
+    poeBrincoCompleto(par+"Brinco",b);
+    if(par==="d") mostrarInfo();
+    msg(m,`Chip ${c} → brinco ${b}`);
+    if(salvar&&par==="f"&&!editId){ salvarIA(); return; }
+    if(par==="d") return; // falta só tocar no resultado do DG
+  } else {
+    msg(m,"Chip novo nesta propriedade: digite o brinco desta vaca. A ligação fica guardada.",1);
+  }
+  $(par+"Brinco").focus();
+}
+["f","d"].forEach(par=>{
+  $(par+"Chip").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault(); lerChip(par,true);}});
+  $(par+"Chip").addEventListener("change",()=>lerChip(par,false));
+});
 async function salvarIA(){
-  const brinco=$("fBrinco").value.trim();
+  const brinco=brincoF("fBrinco"), chip=$("fChip").value.trim();
+  if(chip&&brinco){
+    const ligado=brincoDoChip(chip);
+    if(ligado&&chave(ligado)!==chave(brinco)&&!await confirmar(`⚠ O chip ${chip} está ligado ao brinco ${ligado}. Trocar a ligação para o brinco ${brinco}?`)) return $("fBrinco").focus();
+  }
   if(!brinco){$("fBrinco").focus();return msg("msgIA","Digite o brinco.",1);}
-  const r={brinco,semen:$("fSemen").value,partida:$("fPartida").value,insem:$("fInsem").value,potreiro:$("fPotreiro").value,obs:$("fObs").value.trim(),data:$("fData").value};
-  if(editId){const id=editId; mudaRec(id,x=>({...x,...r})); msg("msgIA","Registro do brinco "+brinco+" atualizado.");}
+  const r={brinco,chip,semen:$("fSemen").value,partida:$("fPartida").value,insem:$("fInsem").value,potreiro:$("fPotreiro").value,obs:$("fObs").value.trim(),data:$("fData").value};
+  if(editId){const id=editId; ligaChip(chip,brinco); mudaRec(id,x=>({...x,...r})); msg("msgIA","Registro do brinco "+brinco+" atualizado.");}
   else{
     if(ia().some(x=>chave(x.brinco)===chave(brinco)) && !await confirmar(`O brinco ${brinco} já foi inseminado nesta propriedade. Salvar outra inseminação?`)) return;
-    addRec({id:uid(),criado:Date.now(),...r,dg:"",dgData:""}); msg("msgIA",`Brinco ${brinco} salvo.`);
+    ligaChip(chip,brinco); addRec({id:uid(),criado:Date.now(),...r,dg:"",dgData:""}); msg("msgIA",`Brinco ${brinco}${chip?" (chip "+chip+")":""} salvo.`);
   }
-  limparIA(); $("fBrinco").focus();
+  limparIA(); $(chip?"fChip":"fBrinco").focus(); // usando o bastão, já fica pronto para ler o próximo chip
 }
 function limparIA(){
-  $("fBrinco").value="";$("fObs").value="";
+  $("fBrinco").value="";$("fObs").value="";$("fChip").value="";$("fBrinco").dataset.completo=""; mostraPref();
   [["rSemen","fSemen"],["rPartida","fPartida"],["rInsem","fInsem"],["rPotreiro","fPotreiro"]].forEach(([c,f])=>{if(!$(c).checked)$(f).value="";});
   if(!$("rData").checked) $("fData").value=hoje();
   editId=null; $("tituloIA").textContent="Nova inseminação"; $("btnCancelarIA").hidden=true; renderIA();
@@ -518,12 +613,12 @@ function renderIA(){
   const cont=contaBrincos(), rep=[...cont.values()].filter(x=>x.n>1);
   $("repIA").hidden=!rep.length;
   $("repIA").innerHTML=`<b>⚠ ${rep.length} brinco${rep.length>1?"s":""} repetido${rep.length>1?"s":""}:</b> `+rep.map(x=>`${esc(x.b)} (${x.n}×)`).join(", ")+". Confira se é reinseminação ou brinco anotado errado. Digite o número no filtro para ver as linhas.";
-  const l=all.map((r,i)=>({r,i:i+1})).filter(({r})=>!q||[r.brinco,r.semen,r.partida,r.insem,r.potreiro,r.obs,fmtD(r.data)].join(" ").toLowerCase().includes(q)).reverse();
+  const l=all.map((r,i)=>({r,i:i+1})).filter(({r})=>!q||[r.brinco,r.chip,r.semen,r.partida,r.insem,r.potreiro,r.obs,fmtD(r.data)].join(" ").toLowerCase().includes(q)).reverse();
   const ids=new Set(all.map(r=>r.id)); for(const s of [...sel]) if(!ids.has(s)) sel.delete(s);
   visiveisIA=l.map(x=>x.r.id);
-  $("tbIA").innerHTML=l.map(({r,i})=>`<tr class="click${r.id===editId?" editing":""}${sel.has(r.id)?" marcada":""}" data-id="${esc(r.id)}"><td><input type="checkbox" class="chk" data-sel="${esc(r.id)}" ${sel.has(r.id)?"checked":""} aria-label="Selecionar brinco ${esc(r.brinco)}"></td><td class="n">${i}</td><td><b>${esc(r.brinco)}</b>${(cont.get(chave(r.brinco))?.n||0)>1?' <span class="tag tsem">repetido</span>':""}</td><td>${esc(r.semen)}</td><td>${esc(r.partida)}</td><td>${esc(r.insem)}</td><td>${esc(r.potreiro)}</td><td>${fmtD(r.data)}</td><td>${esc(r.obs)}</td><td>${tagDG(r.dg)}</td><td><button class="ic del" data-del="${esc(r.id)}" aria-label="Excluir">✕</button></td></tr>`).join("")
-    ||`<tr><td colspan="11" class="empty">Nenhuma inseminação ainda. Digite o primeiro brinco acima.</td></tr>`;
-  atualizaSel();
+  $("tbIA").innerHTML=l.map(({r,i})=>`<tr class="click${r.id===editId?" editing":""}${sel.has(r.id)?" marcada":""}" data-id="${esc(r.id)}"><td><input type="checkbox" class="chk" data-sel="${esc(r.id)}" ${sel.has(r.id)?"checked":""} aria-label="Selecionar brinco ${esc(r.brinco)}"></td><td class="n">${i}</td><td><b>${esc(r.brinco)}</b>${(cont.get(chave(r.brinco))?.n||0)>1?' <span class="tag tsem">repetido</span>':""}</td><td class="msg">${esc(r.chip||"")}</td><td>${esc(r.semen)}</td><td>${esc(r.partida)}</td><td>${esc(r.insem)}</td><td>${esc(r.potreiro)}</td><td>${fmtD(r.data)}</td><td>${esc(r.obs)}</td><td>${tagDG(r.dg)}</td><td><button class="ic del" data-del="${esc(r.id)}" aria-label="Excluir">✕</button></td></tr>`).join("")
+    ||`<tr><td colspan="12" class="empty">Nenhuma inseminação ainda. Digite o primeiro brinco acima.</td></tr>`;
+  atualizaSel(); ajustaSeis("tbIA"); mostraDatas();
 }
 // ---------- seleção e exclusão ----------
 const sel=new Set(); let visiveisIA=[];
@@ -555,7 +650,7 @@ $("tbIA").onclick=async e=>{
   if(del){const r=todos().find(x=>x.id===del.dataset.del); if(r&&await confirmar(`Excluir só esta linha: inseminação do brinco ${r.brinco}?`)){excluirRecs([r.id]); msg("msgIA",`Inseminação do brinco ${r.brinco} excluída.`);} return;}
   const tr=e.target.closest("tr[data-id]"); if(!tr) return;
   const r=todos().find(x=>x.id===tr.dataset.id); if(!r) return; editId=r.id;
-  $("fBrinco").value=r.brinco; $("fObs").value=r.obs||""; $("fData").value=r.data||"";
+  poeBrincoCompleto("fBrinco",r.brinco); $("fChip").value=r.chip||""; $("fObs").value=r.obs||""; $("fData").value=r.data||"";
   [["fSemen","semen"],["fPartida","partida"],["fInsem","insem"],["fPotreiro","potreiro"]].forEach(([f,k])=>{const s=$(f); if(r[k]&&![...s.options].some(o=>o.value===r[k])) s.add(new Option(r[k])); s.value=r[k]||"";});
   $("tituloIA").textContent="Editando brinco "+r.brinco; $("btnCancelarIA").hidden=false; renderIA();
   window.scrollTo({top:0,behavior:"smooth"}); $("fBrinco").focus();
@@ -567,30 +662,35 @@ $("dgBtns").innerHTML=DGS.slice(0,3).map((d,i)=>`<button class="t${i}" data-dg="
 $("filtroDG").innerHTML+=DGS.map(d=>`<option>${d}</option>`).join("");
 function animais(){const m=new Map();ia().forEach(r=>{const k=chave(r.brinco),a=m.get(k);if(!a||(r.data||"")>(a.data||"")||((r.data||"")===(a.data||"")&&(r.criado||0)>(a.criado||0)))m.set(k,r);});return [...m.values()];}
 function mostrarInfo(){
-  const b=$("dBrinco").value.trim(), box=$("infoIA"); box.hidden=!b; if(!b) return;
+  const b=brincoF("dBrinco"), box=$("infoIA"); box.hidden=!b; if(!b) return;
   const r=ultimaIA(b);
   const nv=vezesIA(b);
-  box.innerHTML=r?(nv>1?`<span class="err">⚠ Brinco repetido na IATF (${nv} inseminações). Abaixo, a mais recente — confira o brinco.</span><br>`:"")+(r.dg?`<span class="err">⚠ Este brinco já tem DG lançado.</span><br>`:"")+`<b>Brinco ${esc(r.brinco)}</b> · Sêmen: <b>${esc(r.semen)||"–"}</b> · Partida: ${esc(r.partida)||"–"} · Inseminador: ${esc(r.insem)||"–"} · Potreiro: <b>${esc(r.potreiro)||"–"}</b> · IA em ${fmtD(r.data)||"–"}${r.obs?" · Obs.: "+esc(r.obs):""}${r.dg?`<br>DG atual: ${tagDG(r.dg)} ${fmtD(r.dgData)}`:""}`
+  box.innerHTML=r?(nv>1?`<span class="err">⚠ Brinco repetido na IATF (${nv} inseminações). Abaixo, a mais recente — confira o brinco.</span><br>`:"")+(r.dg?`<span class="err">⚠ Este brinco já tem DG lançado.</span><br>`:"")+`<b>Brinco ${esc(r.brinco)}</b>${r.chip?` · Chip ${esc(r.chip)}`:""} · Sêmen: <b>${esc(r.semen)||"–"}</b> · Partida: ${esc(r.partida)||"–"} · Inseminador: ${esc(r.insem)||"–"} · Potreiro: <b>${esc(r.potreiro)||"–"}</b> · IA em ${fmtD(r.data)||"–"}${r.obs?" · Obs.: "+esc(r.obs):""}${r.dg?`<br>DG atual: ${tagDG(r.dg)} ${fmtD(r.dgData)}`:""}`
     :(()=>{const s=semIA(b); return `<span class="err">⚠ O brinco ${esc(b)} não está na IATF desta propriedade. Confira o brinco.</span> Se estiver certo, escolha o resultado e confirme para salvar mesmo assim.`+(s?`<br>Já lançado sem IATF: ${tagDG(s.dg)} ${fmtD(s.dgData)}`:"");})();
 }
-$("dBrinco").oninput=mostrarInfo;
+$("dBrinco").addEventListener("input",mostrarInfo);
 $("dBrinco").addEventListener("keydown",e=>{if(e.key==="Enter")e.preventDefault();});
 $("dgBtns").onclick=async e=>{
   const res=e.target.closest("[data-dg]")?.dataset.dg; if(!res) return;
-  const b=$("dBrinco").value.trim(); if(!b){$("dBrinco").focus();return msg("msgDG","Digite o brinco.",1);}
+  const b=brincoF("dBrinco"), chip=$("dChip").value.trim(); if(!b){$("dBrinco").focus();return msg("msgDG","Digite o brinco.",1);}
   const r=ultimaIA(b), dData=$("dData").value;
+  if(chip){
+    const ligado=brincoDoChip(chip);
+    if(ligado&&chave(ligado)!==chave(b)&&!await confirmar(`⚠ O chip ${chip} está ligado ao brinco ${ligado}. Trocar a ligação para o brinco ${b}?`)) return $("dBrinco").focus();
+  }
   if(r){
     if(r.dg && !await confirmar(`⚠ Brinco ${r.brinco} repetido no DG: já está lançado como "${r.dg}"${r.dgData?" em "+fmtD(r.dgData):""}. Confira o brinco. Trocar para "${res}"?`)) return $("dBrinco").focus();
     if(!r.dg && vezesIA(b)>1 && !await confirmar(`⚠ Brinco ${r.brinco} aparece ${vezesIA(b)} vezes na IATF. O DG vai para a inseminação mais recente (${r.semen||"sem sêmen"}, ${fmtD(r.data)||"sem data"}). Salvar "${res}"?`)) return $("dBrinco").focus();
-    mudaRec(r.id,x=>({...x,dg:res,dgData:dData})); msg("msgDG",`Brinco ${r.brinco}: ${res}`); }
+    ligaChip(chip,r.brinco); mudaRec(r.id,x=>({...x,dg:res,dgData:dData,chip:x.chip||chip})); msg("msgDG",`Brinco ${r.brinco}: ${res}`); }
   else{
     const s=semIA(b);
     if(!await confirmar(`⚠ O brinco ${b} não está na lista da IATF desta propriedade. Confira o brinco. Salvar o DG "${res}" mesmo assim?`)) return $("dBrinco").focus();
-    if(s) mudaRec(s.id,x=>({...x,dg:res,dgData:dData}));
-    else addRec({id:uid(),criado:Date.now(),brinco:b,semen:"",partida:"",insem:"",potreiro:"",obs:"Sem registro de IATF",data:"",dg:res,dgData:dData,semIA:true});
+    ligaChip(chip,b);
+    if(s) mudaRec(s.id,x=>({...x,dg:res,dgData:dData,chip:x.chip||chip}));
+    else addRec({id:uid(),criado:Date.now(),brinco:b,chip,semen:"",partida:"",insem:"",potreiro:"",obs:"Sem registro de IATF",data:"",dg:res,dgData:dData,semIA:true});
     msg("msgDG",`Brinco ${b}: ${res} (salvo sem IATF)`,1);
   }
-  $("dBrinco").value=""; if(!$("rDataDG").checked) $("dData").value=hoje(); mostrarInfo(); $("dBrinco").focus();
+  $("dBrinco").value=""; $("dBrinco").dataset.completo=""; $("dChip").value=""; if(!$("rDataDG").checked) $("dData").value=hoje(); mostrarInfo(); mostraDatas(); mostraPref(); $(chip?"dChip":"dBrinco").focus();
 };
 $("filtroDG").onchange=renderDG;
 function renderDG(){
@@ -601,18 +701,25 @@ function renderDG(){
   const l=a.filter(r=>!f||(f==="__sem"?!r.dg:r.dg===f));
   $("tbDG").innerHTML=l.map((r,i)=>`<tr${i===0&&r.dg?' class="editing" title="Último DG lançado"':""}><td><b>${esc(r.brinco)}</b>${r.semIA?' <span class="tag tsem">sem IATF</span>':""}</td><td>${esc(r.semen)}</td><td>${esc(r.insem)}</td><td>${esc(r.potreiro)}</td><td>${fmtD(r.data)}</td><td>${tagDG(r.dg)||'<span class="msg">—</span>'}</td><td>${fmtD(r.dgData)}</td><td>${r.dg?`<button class="ic del" data-limpa="${esc(r.id)}" aria-label="Apagar DG">✕</button>`:`<button class="ic" data-faz="${esc(r.brinco)}">Fazer DG</button>`}</td></tr>`).join("")
     ||`<tr><td colspan="8" class="empty">Nenhum animal neste filtro.</td></tr>`;
-  ajustaSeis();
+  ajustaSeis("tbDG"); mostraDatas();
 }
-function ajustaSeis(){ // caixa da lista mostra cabeçalho + 6 animais, em qualquer tamanho de tela
-  const caixa=$("tbDG").closest(".tbl"), th=caixa.querySelector("thead tr"), tr=$("tbDG").querySelector("tr");
+function ajustaSeis(corpo){ // caixa da lista mostra cabeçalho + 6 animais, em qualquer tamanho de tela
+  const caixa=$(corpo).closest(".tbl"), th=caixa.querySelector("thead tr"), tr=$(corpo).querySelector("tr");
   if(!tr||!caixa.offsetParent) return;
   caixa.style.maxHeight=Math.ceil(th.getBoundingClientRect().height+tr.getBoundingClientRect().height*6+2)+"px";
 }
-window.addEventListener("resize",()=>{if(aba==="dg") ajustaSeis();});
+window.addEventListener("resize",()=>{if(aba==="dg") ajustaSeis("tbDG"); if(aba==="ia") ajustaSeis("tbIA");});
+// Data recolhida no topo: mostra só "Data 01/12/2026"; toque abre o campo, escolher a data fecha de novo
+function mostraDatas(){document.querySelectorAll("details.dataf").forEach(d=>{const v=$(d.dataset.campo).value; d.querySelector(".dataTxt").textContent=v?fmtD(v):"sem data";});}
+document.querySelectorAll("details.dataf").forEach(d=>{
+  const inp=$(d.dataset.campo);
+  inp.addEventListener("change",()=>{mostraDatas(); d.open=false;});
+  d.addEventListener("toggle",()=>{if(d.open) setTimeout(()=>{try{inp.showPicker()}catch{inp.focus()}},50);});
+});
 $("tbDG").onclick=async e=>{
   const l=e.target.closest("[data-limpa]"), f=e.target.closest("[data-faz]");
   if(l){const r=todos().find(x=>x.id===l.dataset.limpa); if(r&&await confirmar("Apagar o DG do brinco "+r.brinco+"?")) mudaRec(r.id,x=>x.semIA?null:({...x,dg:"",dgData:""}));}
-  if(f){$("dBrinco").value=f.dataset.faz; mostrarInfo(); window.scrollTo({top:0,behavior:"smooth"});}
+  if(f){poeBrincoCompleto("dBrinco",f.dataset.faz); mostrarInfo(); window.scrollTo({top:0,behavior:"smooth"});}
 };
 
 // ---------- resumos ----------

@@ -10,16 +10,21 @@
  *     Copie o URL do app da Web (termina em /exec).
  *  5. No app IATF, toque em ⚙ Planilha Google e cole o URL e a CHAVE.
  *
- * Os dados ficam nas abas Inseminacoes, Propriedades e Listas. Pode olhar, filtrar e copiar à vontade,
+ * Para ATUALIZAR depois de colar uma versão nova deste arquivo: salve, e em Implantar › Gerenciar implantações
+ * clique no lápis da implantação, escolha Versão: "Nova versão" e Implantar. O URL continua o mesmo.
+ *
+ * Os dados ficam nas abas Inseminacoes, Propriedades, Listas e Chips. Pode olhar, filtrar e copiar à vontade,
  * mas não renomeie as abas nem as colunas da linha 1, e não apague a coluna "id".
  * Para excluir uma vaca, exclua pelo app (assim os outros aparelhos ficam sabendo).
  */
 
 const ABAS = {
-  rec: { nome: 'Inseminacoes', cols: ['id', 'propriedade_id', 'propriedade', 'brinco', 'semen', 'partida', 'inseminador', 'potreiro', 'data_ia', 'observacao', 'dg', 'data_dg', 'sem_iatf', 'criado', 'atualizado', 'excluido', 'recebido'] },
+  rec: { nome: 'Inseminacoes', cols: ['id', 'propriedade_id', 'propriedade', 'brinco', 'semen', 'partida', 'inseminador', 'potreiro', 'data_ia', 'observacao', 'dg', 'data_dg', 'sem_iatf', 'criado', 'atualizado', 'excluido', 'recebido', 'chip'] },
   prop: { nome: 'Propriedades', cols: ['id', 'nome', 'potreiros', 'atualizado', 'excluido', 'recebido'] },
   listas: { nome: 'Listas', cols: ['id', 'valores', 'atualizado', 'recebido'] },
+  chip: { nome: 'Chips', cols: ['id', 'propriedade_id', 'propriedade', 'chip', 'brinco', 'atualizado', 'excluido', 'recebido'] },
 };
+const VERSAO_SCRIPT = 2; // 2 = tem chip (coluna em Inseminacoes e aba Chips)
 // "atualizado" = quando a alteração foi feita no aparelho (decide quem vence).
 // "recebido"   = quando a planilha recebeu (os aparelhos baixam só o que chegou depois da última sincronização,
 //                assim um celular que ficou dias sem sinal não tem as alterações dele ignoradas pelos outros).
@@ -90,7 +95,7 @@ function ler_(sh, cols) {
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (!chave_() || p.chave !== chave_()) return resposta_({ ok: false, erro: 'chave' });
-  const desde = Number(p.desde || 0), ss = SpreadsheetApp.getActive(), out = { ok: true, agora: Date.now() };
+  const desde = Number(p.desde || 0), ss = SpreadsheetApp.getActive(), out = { ok: true, agora: Date.now(), versao: VERSAO_SCRIPT };
   Object.keys(ABAS).forEach(function (k) {
     out[k] = ler_(aba_(ss, k), ABAS[k].cols).filter(function (o) { return Number(o.recebido || 0) > desde; });
   });
@@ -127,7 +132,7 @@ function doPost(e) {
         sh.getRange(ini, 1, novas.length, def.cols.length).setNumberFormat('@').setValues(novas);
       }
     });
-    return resposta_({ ok: true, agora: agora });
+    return resposta_({ ok: true, agora: agora, versao: VERSAO_SCRIPT });
   } finally {
     lock.releaseLock();
   }
