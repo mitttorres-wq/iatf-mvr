@@ -803,11 +803,13 @@ $("btnExcel").onclick=async()=>{
 const semAcento=s=>String(s??"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim();
 function campoDe(h){
   const t=semAcento(h); if(!t) return null;
-  if(/data/.test(t)&&/(dg|diag|gesta)/.test(t)) return "dgData";
-  if(/data/.test(t)) return "data";
+  if(/data|date/.test(t)&&/(dg|diag|gesta|preg)/.test(t)) return "dgData";
+  if(/data|^date$/.test(t)) return "data";
+  if(/^sire$/.test(t)) return "semen";
   if(/^dg\b|diagn|resultado|gestac/.test(t)) return "dg";
   if(/chip|eletr|\beid\b|rfid|sisbov|transponder|bolus/.test(t)) return "chip";
-  if(/brinco|^animal|^vaca|identifica|^n[ºo°.]?$/.test(t)) return "brinco";
+  // brinco visual: inclui os nomes do bastão Tru-Test/Datamars (VID, Visual ID) e de outros sistemas
+  if(/brinco|^animal|^vaca|identifica|^n[ºo°.]?$|\bvid\b|visual|manejo|management|mgmt|^n(u|ú)?mero|^nro?\b/.test(t)) return "brinco";
   if(/partida/.test(t)) return "partida";
   if(/insemina/.test(t)) return "insem";
   if(/semen|touro/.test(t)) return "semen";
@@ -853,7 +855,7 @@ function lerCSV(txt){
 }
 function acharTabela(planilhas){ // planilhas: [{nome, rows}] — escolhe a que tem mais colunas reconhecidas
   let melhor=null;
-  for(const pl of planilhas) for(let i=0;i<Math.min(15,pl.rows.length);i++){
+  for(const pl of planilhas) for(let i=0;i<Math.min(60,pl.rows.length);i++){ // fichas costumam ter título e totais antes da tabela
     const campos=pl.rows[i].map(campoDe);
     if(!campos.includes("brinco")&&!campos.includes("chip")) continue;
     const n=new Set(campos.filter(Boolean)).size;
@@ -877,7 +879,10 @@ $("impArq").onchange=async e=>{
       wb.eachSheet(ws=>{const rows=[]; ws.eachRow({includeEmpty:true},(r,i)=>{const a=[]; r.eachCell({includeEmpty:true},(c,j)=>{a[j-1]=valorCelula(c.value);}); rows[i-1]=Array.from(a,x=>x??"");}); planilhas.push({nome:ws.name,rows:Array.from(rows,x=>x||[])});});
     }
     const t=acharTabela(planilhas);
-    if(!t) throw new Error("Não achei uma coluna chamada Brinco nas primeiras 15 linhas. Confira o cabeçalho da planilha.");
+    if(!t){
+      const cab=(planilhas[0]?.rows||[]).find(r=>r.filter(x=>String(x).trim()).length>=3)||[];
+      throw new Error("Não achei a coluna do brinco nem do chip no cabeçalho (procurei nas 60 primeiras linhas). Colunas que encontrei: "+(cab.map(x=>String(x).trim()).filter(Boolean).slice(0,15).join(" · ")||"nenhuma")+". O brinco precisa estar numa coluna chamada Brinco, VID ou ID visual; o chip em Chip, EID ou SISBOV.");
+    }
     const recs=[], dgRuim=new Set(); let semBrinco=0;
     for(const r of t.rows.slice(t.hi+1)){
       const o={}; t.campos.forEach((c,j)=>{if(c&&o[c]==null) o[c]=r[j];});
@@ -888,7 +893,8 @@ $("impArq").onchange=async e=>{
       recs.push({brinco,chip,semen:String(o.semen??"").trim(),partida:String(o.partida??"").trim(),insem:String(o.insem??"").trim(),potreiro:String(o.potreiro??"").trim(),
         obs:String(o.obs??"").trim(),data:normData(o.data),dg,dgData:dg?normData(o.dgData):"",semIA:/sem registro/i.test(semAcento(o.situacao))});
     }
-    if(!recs.length) throw new Error(t.campos.includes("brinco")?"A planilha não tem linhas com brinco preenchido.":"Nenhum chip desta planilha está ligado a um brinco nesta propriedade. Importe antes a tabela de Chip e Brinco.");
+    if(!recs.length) throw new Error(t.campos.includes("brinco")?"A planilha não tem linhas com brinco preenchido."
+      :`A planilha tem chip (coluna "${t.cab[t.campos.indexOf("chip")]}"), mas não reconheci nenhuma coluna de brinco, e esses chips ainda não estão ligados a brincos nesta propriedade. Colunas que encontrei: ${t.cab.map(x=>String(x).trim()).filter(Boolean).slice(0,15).join(" · ")}. Renomeie a coluna do brinco para "Brinco" e importe de novo.`);
     // Tabela de chips: só Chip e Brinco (sem dados de IATF nem DG) -> só grava as ligações
     const soChips=t.campos.includes("chip")&&t.campos.includes("brinco")&&!t.campos.some(c=>["semen","partida","insem","potreiro","data","dg","dgData"].includes(c));
     if(soChips){
@@ -926,7 +932,7 @@ $("impArq").onchange=async e=>{
     const jaExiste=recs.filter(r=>noApp.has(chave(r.brinco))).length;
     const cont=new Map(); recs.forEach(r=>cont.set(chave(r.brinco),(cont.get(chave(r.brinco))||0)+1));
     const repPl=[...cont.values()].filter(n=>n>1).length;
-    const NOME={brinco:"Brinco",semen:"Sêmen",partida:"Partida",insem:"Inseminador",potreiro:"Potreiro",data:"Data IA",obs:"Observação",dg:"DG",dgData:"Data DG",situacao:"Situação"};
+    const NOME={brinco:"Brinco",chip:"Chip",semen:"Sêmen",partida:"Partida",insem:"Inseminador",potreiro:"Potreiro",data:"Data IA",obs:"Observação",dg:"DG",dgData:"Data DG",situacao:"Situação"};
     const reconhecidas=t.cab.map((h,j)=>t.campos[j]?`${esc(h)} → ${NOME[t.campos[j]]}`:null).filter(Boolean);
     const ignoradas=t.cab.filter((h,j)=>String(h).trim()&&!t.campos[j]).map(esc);
     impDados={recs,arquivo:f.name};
