@@ -251,6 +251,11 @@ body{margin:0}
   <p class="msg" style="font-weight:400">Escolha o arquivo <b>backup-app-antigo-….json</b>. As vacas que ainda não estão aqui entram e vão para a planilha na próxima sincronização.</p>
   <input type="file" id="cfgBackup" accept=".json,application/json" aria-label="Escolher arquivo de backup">
   <div id="cfgBkMsg" class="info" hidden></div>
+  <hr style="border:0;border-top:1px solid var(--line);margin:18px 0 6px">
+  <p style="margin-top:10px">Recomeçar este aparelho pela planilha</p>
+  <p class="msg" style="font-weight:400">Apaga as propriedades, vacas e chips guardados <b>só neste aparelho</b> e baixa tudo de novo da planilha Google. Use depois de limpar a planilha, ou se este aparelho estiver mostrando dados diferentes dela. O URL, a chave e o prefixo continuam.</p>
+  <button type="button" id="cfgZerar" class="del">Limpar este aparelho e baixar da planilha</button>
+  <div id="cfgZerarMsg" class="info" hidden></div>
 </form></dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
@@ -437,7 +442,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 setInterval(()=>{if(navigator.onLine&&cfg.url) sincronizar();},60000);
 $("btnSync").onclick=()=>sincronizar(true);
 // ---- configuração da planilha ----
-function abrirCfg(){$("cfgUrl").value=cfg.url||""; $("cfgChave").value=cfg.chave||""; $("cfgMsg").hidden=true; $("cfgBkMsg").hidden=true; $("dlgCfg").showModal();}
+function abrirCfg(){$("cfgUrl").value=cfg.url||""; $("cfgChave").value=cfg.chave||""; $("cfgMsg").hidden=true; $("cfgBkMsg").hidden=true; $("cfgZerarMsg").hidden=true; $("dlgCfg").showModal();}
 $("btnCfg").onclick=abrirCfg;
 function lerCfgTela(){return {url:$("cfgUrl").value.trim(),chave:$("cfgChave").value.trim()};}
 async function testar(c){
@@ -459,6 +464,20 @@ $("cfgSalvar").onclick=async()=>{
     if(est.listas.atualizado) enfileirar("listas",est.listas); persistir();
   }
   $("dlgCfg").close(); sincronizar(true);
+};
+// ---- recomeçar o aparelho a partir da planilha ----
+$("cfgZerar").onclick=async()=>{
+  const m=$("cfgZerarMsg"), n=Object.keys(fila).length;
+  if(!cfg.url||!cfg.chave){m.hidden=false; m.innerHTML='<span class="err">Configure primeiro o URL e a chave da planilha, acima.</span>'; return;}
+  if(!navigator.onLine){m.hidden=false; m.innerHTML='<span class="err">Precisa de sinal para baixar da planilha. Tente de novo com internet.</span>'; return;}
+  $("dlgCfg").close();
+  const ok=await confirmar(`Apagar tudo o que está guardado neste aparelho e baixar de novo da planilha Google?${n?` ⚠ ${n} alteraç${n>1?"ões":"ão"} deste aparelho ainda não ${n>1?"foram enviadas":"foi enviada"} e ${n>1?"serão perdidas":"será perdida"}.`:""}`);
+  if(!ok) return abrirCfg();
+  est={props:{},listas:{semen:[],partida:[],insem:[],atualizado:0},recs:{},chips:{},desde:0,versaoPl:0}; fila={};
+  atual=null; editId=null; sel.clear(); persistir(); recompor(); carregado=true; renderProps(); renderTudo();
+  await sincronizar(true);
+  recompor(); if(!P()) atual=props[0]?.id||null; ls.set("iatf_prop",atual||""); renderProps(); renderTudo();
+  msg("msgIA",`Aparelho recomeçado: ${props.length} propriedade${props.length!==1?"s":""} e ${Object.values(est.recs).filter(r=>!r.excluido).length} inseminaç${Object.values(est.recs).filter(r=>!r.excluido).length!==1?"ões":"ão"} vieram da planilha.`);
 };
 // ---- trazer backup do app antigo (claude.ai) ----
 $("cfgBackup").onchange=async e=>{
