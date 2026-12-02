@@ -73,7 +73,7 @@ button:disabled{opacity:.5;cursor:default}
 .msg{font-size:13px;color:var(--muted)}.err{color:var(--warn);font-weight:600}
 .tbl{overflow:auto;max-height:62vh;border:1px solid var(--line);border-radius:8px}
 .opc{text-transform:none;letter-spacing:0;font-weight:400}
-.prefVal{flex:0 0 7.5em!important;width:7.5em;background:var(--accent-soft)!important;font-weight:600}
+.prefVal{flex:0 0 calc(4ch + 22px)!important;width:calc(4ch + 22px);font-variant-numeric:tabular-nums;background:var(--accent-soft)!important;font-weight:600}
 .prefPrev{min-height:0;margin-top:3px}
 details.dataf{margin:-4px 0 12px;padding:8px 10px;background:var(--accent-soft);border-radius:8px}
 details.dataf summary{cursor:pointer;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;list-style:none}
@@ -418,6 +418,8 @@ function atualizaStatus(){
   if(!cfg.url||!cfg.chave){el.textContent=(n?`${n} alteraç${n>1?"ões":"ão"} no aparelho. `:"")+"Planilha Google não configurada: toque em ⚙.";el.className="status err";return;}
   if(erroSync){el.textContent=(n?`${n} alteraç${n>1?"ões":"ão"} no aparelho, aguardando. `:"")+erroSync;el.className="status err";return;}
   el.className="status";
+  const soChipsPresos=n&&est.versaoPl&&est.versaoPl<2&&Object.values(fila).every(e=>e.aba==="chip");
+  if(soChipsPresos){el.textContent=`${n} ligaç${n>1?"ões":"ão"} de chip no aparelho: atualize o script da planilha para enviar os chips.`;el.className="status err";return;}
   el.textContent=n?`${n} alteraç${n>1?"ões":"ão"} salva${n>1?"s":""} no aparelho, aguardando sinal`:(hora?`✓ Sincronizado com a planilha às ${hora}`:"Salvo no aparelho");
 }
 function status(t,erro){$("status").textContent=t;$("status").className="status"+(erro?" err":"");}
@@ -783,9 +785,9 @@ $("btnExcel").onclick=async()=>{
     }
   };
   const recs=ia().sort((a,b)=>(a.criado||0)-(b.criado||0));
-  add("Inseminação",[H(["Brinco","Sêmen","Partida","Inseminador","Potreiro (lote)","Data","Observação"]),...recs.map(r=>[r.brinco,r.semen,r.partida,r.insem,r.potreiro,fmtD(r.data),r.obs])],[12,18,12,16,16,12,30]);
+  add("Inseminação",[H(["Brinco","Chip","Sêmen","Partida","Inseminador","Potreiro (lote)","Data","Observação"]),...recs.map(r=>[r.brinco,r.chip||"",r.semen,r.partida,r.insem,r.potreiro,fmtD(r.data),r.obs])],[12,18,18,12,16,16,12,30]);
   const foraIA=todos().filter(r=>r.semIA);
-  add("Diagnóstico",[H(["Brinco","Sêmen","Partida","Inseminador","Potreiro (lote)","Data IA","DG","Data DG","Situação"]),...animais().map(r=>[r.brinco,r.semen,r.partida,r.insem,r.potreiro,fmtD(r.data),r.dg,fmtD(r.dgData),""]),...foraIA.map(r=>[r.brinco,"","","","","",r.dg,fmtD(r.dgData),"Sem registro de IATF"])],[12,18,12,16,16,12,16,12,22]);
+  add("Diagnóstico",[H(["Brinco","Chip","Sêmen","Partida","Inseminador","Potreiro (lote)","Data IA","DG","Data DG","Situação"]),...animais().map(r=>[r.brinco,r.chip||"",r.semen,r.partida,r.insem,r.potreiro,fmtD(r.data),r.dg,fmtD(r.dgData),""]),...foraIA.map(r=>[r.brinco,r.chip||"","","","","",r.dg,fmtD(r.dgData),"Sem registro de IATF"])],[12,18,18,12,16,16,12,16,12,22]);
   const t=tabelaIA(); add("Resumo Inseminação",[H([p.nome+" — vacas inseminadas por touro e potreiro"]),[],H(t.head),...t.body,H(t.tot)],[20]);
   const s4=[H([p.nome+" — resumo do diagnóstico de gestação (% sobre diagnosticadas)"])];
   GRUPOS.forEach(([c,n])=>{const a=agrupa(c); s4.push([],H(["Por "+n.toLowerCase()]),H(headDG(n)),...a.linhas.map(x=>rowDG(x)),H(rowDG(a.tot)));});
@@ -804,6 +806,7 @@ function campoDe(h){
   if(/data/.test(t)&&/(dg|diag|gesta)/.test(t)) return "dgData";
   if(/data/.test(t)) return "data";
   if(/^dg\b|diagn|resultado|gestac/.test(t)) return "dg";
+  if(/chip|eletr|\beid\b|rfid|sisbov|transponder|bolus/.test(t)) return "chip";
   if(/brinco|^animal|^vaca|identifica|^n[ºo°.]?$/.test(t)) return "brinco";
   if(/partida/.test(t)) return "partida";
   if(/insemina/.test(t)) return "insem";
@@ -852,7 +855,7 @@ function acharTabela(planilhas){ // planilhas: [{nome, rows}] — escolhe a que 
   let melhor=null;
   for(const pl of planilhas) for(let i=0;i<Math.min(15,pl.rows.length);i++){
     const campos=pl.rows[i].map(campoDe);
-    if(!campos.includes("brinco")) continue;
+    if(!campos.includes("brinco")&&!campos.includes("chip")) continue;
     const n=new Set(campos.filter(Boolean)).size;
     if(!melhor||n>melhor.n) melhor={n,nome:pl.nome,hi:i,campos,cab:pl.rows[i],rows:pl.rows};
     break;
@@ -878,12 +881,28 @@ $("impArq").onchange=async e=>{
     const recs=[], dgRuim=new Set(); let semBrinco=0;
     for(const r of t.rows.slice(t.hi+1)){
       const o={}; t.campos.forEach((c,j)=>{if(c&&o[c]==null) o[c]=r[j];});
-      const brinco=String(valorCelula(o.brinco)??"").trim(); if(!brinco){ if(r.some(x=>String(x).trim())) semBrinco++; continue; }
+      const chip=String(valorCelula(o.chip)??"").trim();
+      const brinco=String(valorCelula(o.brinco)??"").trim()||brincoDoChip(chip); // sem brinco na linha: usa a ligação do chip
+      if(!brinco){ if(r.some(x=>String(x).trim())) semBrinco++; continue; }
       let dg=normDG(o.dg); if(dg===null){dgRuim.add(String(o.dg).trim()); dg="";}
-      recs.push({brinco,semen:String(o.semen??"").trim(),partida:String(o.partida??"").trim(),insem:String(o.insem??"").trim(),potreiro:String(o.potreiro??"").trim(),
+      recs.push({brinco,chip,semen:String(o.semen??"").trim(),partida:String(o.partida??"").trim(),insem:String(o.insem??"").trim(),potreiro:String(o.potreiro??"").trim(),
         obs:String(o.obs??"").trim(),data:normData(o.data),dg,dgData:dg?normData(o.dgData):"",semIA:/sem registro/i.test(semAcento(o.situacao))});
     }
-    if(!recs.length) throw new Error("A planilha não tem linhas com brinco preenchido.");
+    if(!recs.length) throw new Error(t.campos.includes("brinco")?"A planilha não tem linhas com brinco preenchido.":"Nenhum chip desta planilha está ligado a um brinco nesta propriedade. Importe antes a tabela de Chip e Brinco.");
+    // Tabela de chips: só Chip e Brinco (sem dados de IATF nem DG) -> só grava as ligações
+    const soChips=t.campos.includes("chip")&&t.campos.includes("brinco")&&!t.campos.some(c=>["semen","partida","insem","potreiro","data","dg","dgData"].includes(c));
+    if(soChips){
+      const pares=recs.filter(r=>r.chip), naIATF=pares.filter(r=>ultimaIA(r.brinco)).length;
+      const trocados=pares.filter(r=>{const l=brincoDoChip(r.chip); return l&&chave(l)!==chave(r.brinco);});
+      impDados={recs:pares,arquivo:f.name,soChips:true};
+      $("impPrev").innerHTML=`<b>${esc(f.name)}</b>${planilhas.length>1?` · aba <b>${esc(t.nome)}</b>`:""}<br>
+        Tabela de chips: <b>${pares.length}</b> ligaç${pares.length!==1?"ões":"ão"} chip ↔ brinco${naIATF?` · ${naIATF} desses brincos já estão na IATF e recebem o chip`:""}
+        ${trocados.length?`<br><span class="err">⚠ ${trocados.length} chip${trocados.length!==1?"s":""} já ${trocados.length!==1?"estavam ligados":"estava ligado"} a outro brinco e ${trocados.length!==1?"serão trocados":"será trocado"}: ${trocados.slice(0,6).map(r=>esc(r.chip)).join(", ")}</span>`:""}
+        ${recs.length>pares.length?`<br>${recs.length-pares.length} linha${recs.length-pares.length!==1?"s":""} sem chip ${recs.length-pares.length!==1?"serão ignoradas":"será ignorada"}.`:""}
+        <br>Nenhuma inseminação é criada. Destino: <b>${esc(P()?.nome||"")}</b>`;
+      $("impOpt").hidden=true; $("impActs").hidden=!pares.length; $("impOk").textContent=`Gravar ${pares.length} chip${pares.length!==1?"s":""}`;
+      return;
+    }
     if(impModo==="dg"){ // só o diagnóstico: casa cada brinco com a inseminação dele
       if(!t.campos.includes("dg")) throw new Error("Não achei a coluna DG. O cabeçalho precisa ter Brinco e DG (ou Diagnóstico / Resultado).");
       const comDG=recs.filter(r=>r.dg), achados=comDG.filter(r=>ultimaIA(r.brinco)), fora=comDG.filter(r=>!ultimaIA(r.brinco));
@@ -924,12 +943,23 @@ $("impArq").onchange=async e=>{
 };
 $("impOk").onclick=()=>{
   if(!impDados||!P()) return;
+  if(impDados.soChips){
+    let n=0,nRec=0;
+    for(const r of impDados.recs){
+      if(ligaChip(r.chip,r.brinco)) n++;
+      ia().filter(x=>chave(x.brinco)===chave(r.brinco)&&chaveChip(x.chip)!==chaveChip(r.chip)).forEach(x=>{salvarRecObj({...x,chip:r.chip}); nRec++;});
+    }
+    depoisDeGravar(); limparImp(); renderTudo(); $("cardImp").open=false;
+    msg(impModo==="dg"?"msgDG":"msgIA",`Chips gravados: ${n} ligaç${n!==1?"ões":"ão"} nova${n!==1?"s":""}${nRec?`, ${nRec} inseminaç${nRec!==1?"ões":"ão"} receberam o chip`:""}.`);
+    return;
+  }
   if(impModo==="dg"){
     let nIA=0,nFora=0;
     for(const r of impDados.recs){
       const ex=ultimaIA(r.brinco)||semIA(r.brinco);
-      if(ex){ salvarRecObj({...est.recs[ex.id],dg:r.dg,dgData:r.dgData}); ex.semIA?nFora++:nIA++; }
-      else{ salvarRecObj({id:uid(),pid:atual,criado:Date.now(),brinco:r.brinco,semen:"",partida:"",insem:"",potreiro:"",obs:"Sem registro de IATF",data:"",dg:r.dg,dgData:r.dgData,semIA:true}); nFora++; }
+      ligaChip(r.chip,r.brinco);
+      if(ex){ salvarRecObj({...est.recs[ex.id],dg:r.dg,dgData:r.dgData,chip:est.recs[ex.id].chip||r.chip}); ex.semIA?nFora++:nIA++; }
+      else{ salvarRecObj({id:uid(),pid:atual,criado:Date.now(),brinco:r.brinco,chip:r.chip,semen:"",partida:"",insem:"",potreiro:"",obs:"Sem registro de IATF",data:"",dg:r.dg,dgData:r.dgData,semIA:true}); nFora++; }
     }
     depoisDeGravar(); limparImp(); renderTudo(); $("cardImp").open=false;
     msg("msgDG",`Importado: ${nIA} DG${nIA!==1?"s":""} nas vacas da IATF${nFora?`, ${nFora} sem IATF`:""}.`);
@@ -946,6 +976,7 @@ $("impOk").onclick=()=>{
     novos.push({id:uid(),criado:Date.now()+novos.length,...r,pid:atual,obs:r.semIA&&!r.obs?"Sem registro de IATF":r.obs});
   }
   novos.forEach(salvarRecObj);
+  impDados.recs.forEach(r=>ligaChip(r.chip,r.brinco));
   // novos itens nas listas
   const addL=(l,v)=>{if(v&&!l.includes(v)) l.push(v);};
   let mudouL=false; const antes=JSON.stringify(listas);
