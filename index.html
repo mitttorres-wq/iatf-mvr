@@ -90,9 +90,18 @@ details.dataf .row{margin-top:8px;align-items:center}
 details.dataf .row input[type=date]{max-width:200px}
 details.dataf .rep{margin:0}
 .filtros{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-end;margin:0 0 12px}
-.filtros label{display:flex;flex-direction:column;gap:3px;flex:1 1 140px;min-width:0;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-.filtros select{padding:7px 8px;font-size:14px;text-transform:none;letter-spacing:0;font-weight:400}
-.filtros select.ativo{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
+.filtros .fcampo{display:flex;flex-direction:column;gap:3px;flex:1 1 140px;min-width:0;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.filtros .fcampo{position:relative}
+details.ms{position:relative;text-transform:none;letter-spacing:0}
+details.ms summary{list-style:none;cursor:pointer;padding:7px 26px 7px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--fg);font-size:14px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative}
+details.ms summary::-webkit-details-marker{display:none}
+details.ms summary::after{content:"▾";position:absolute;right:9px;top:50%;transform:translateY(-50%);color:var(--muted)}
+details.ms.ativo summary{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
+.msList{position:absolute;z-index:8;left:0;top:calc(100% + 4px);min-width:100%;width:max-content;max-width:min(320px,86vw);max-height:280px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgb(0 0 0 / .14);padding:6px}
+.msList label{display:flex;flex-direction:row;align-items:center;gap:8px;padding:7px 6px;font-size:14px;font-weight:400;color:var(--fg);text-transform:none;letter-spacing:0;cursor:pointer;border-radius:6px}
+.msList label:hover{background:var(--hover)}
+.msList input{width:18px;height:18px;margin:0;accent-color:var(--accent);flex:none}
+.msList .msTodos{border-bottom:1px solid var(--line);border-radius:0;margin-bottom:4px;font-weight:600}
 .tbl.seis{max-height:calc(6 * 38px + 34px)} /* cabeçalho + 6 animais; o resto rola dentro da caixa */
 table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;white-space:nowrap}
@@ -227,10 +236,10 @@ body{margin:0}
   <section id="aba-ria" class="aba" hidden>
     <div class="card"><div class="head"><h2>Vacas inseminadas por touro e potreiro (lote)</h2></div>
       <div class="filtros" id="filtrosIA">
-        <label><span>Data da IA</span><select data-f="data"></select></label>
-        <label><span>Potreiro</span><select data-f="potreiro"></select></label>
-        <label><span>Touro</span><select data-f="semen"></select></label>
-        <label><span>Inseminador</span><select data-f="insem"></select></label>
+        <div class="fcampo"><span>Data da IA</span><details class="ms" data-f="data"><summary></summary><div class="msList"></div></details></div>
+        <div class="fcampo"><span>Potreiro</span><details class="ms" data-f="potreiro"><summary></summary><div class="msList"></div></details></div>
+        <div class="fcampo"><span>Touro</span><details class="ms" data-f="semen"><summary></summary><div class="msList"></div></details></div>
+        <div class="fcampo"><span>Inseminador</span><details class="ms" data-f="insem"><summary></summary><div class="msList"></div></details></div>
         <button type="button" class="sec mini limpaF" hidden>Limpar filtros</button>
       </div>
       <div id="resIA"></div></div>
@@ -239,10 +248,10 @@ body{margin:0}
   <section id="aba-rdg" class="aba" hidden>
     <div class="card"><div class="head"><h2>Resumo do diagnóstico de gestação</h2></div>
       <div class="filtros" id="filtrosDG">
-        <label><span>Touro</span><select data-f="semen"></select></label>
-        <label><span>Partida</span><select data-f="partida"></select></label>
-        <label><span>Inseminador</span><select data-f="insem"></select></label>
-        <label><span>Potreiro</span><select data-f="potreiro"></select></label>
+        <div class="fcampo"><span>Touro</span><details class="ms" data-f="semen"><summary></summary><div class="msList"></div></details></div>
+        <div class="fcampo"><span>Partida</span><details class="ms" data-f="partida"><summary></summary><div class="msList"></div></details></div>
+        <div class="fcampo"><span>Inseminador</span><details class="ms" data-f="insem"><summary></summary><div class="msList"></div></details></div>
+        <div class="fcampo"><span>Potreiro</span><details class="ms" data-f="potreiro"><summary></summary><div class="msList"></div></details></div>
         <button type="button" class="sec mini limpaF" hidden>Limpar filtros</button>
       </div>
       <p class="msg" style="margin:0">Percentuais sobre as vacas diagnosticadas. <b>Prenhez IATF</b> = Prenha + Invernar prenha. <b>Prenhez total</b> = Prenhez IATF + Prenha de touro.</p>
@@ -850,24 +859,38 @@ function htmlTab(head,body,tot){
 const filtros={ia:{},dg:{}};
 const ROT={data:"Todas as datas",potreiro:"Todos os potreiros",semen:"Todos os touros",insem:"Todos os inseminadores",partida:"Todas as partidas"};
 const valF=(r,c)=>c==="data"?(r.data||""):c==="partida"?(r.partida||"(sem partida)"):g(r,c);
-const passa=(r,f,menos)=>Object.entries(f).every(([c,v])=>c===menos||!v||valF(r,c)===v);
+// cada filtro guarda uma LISTA de valores marcados (vazia = todos); filtros diferentes se somam
+const marcados=(f,c)=>Array.isArray(f[c])?f[c]:[];
+const temFiltro=f=>Object.values(f).some(v=>Array.isArray(v)&&v.length);
+const passa=(r,f,menos)=>Object.entries(f).every(([c,v])=>c===menos||!Array.isArray(v)||!v.length||v.includes(valF(r,c)));
+const rotV=(c,v)=>c==="data"?(v?fmtD(v):"(sem data)"):v;
 function montaFiltros(caixaId,f,base){
   const caixa=$(caixaId);
-  caixa.querySelectorAll("select[data-f]").forEach(s=>{
-    const c=s.dataset.f, lista=base.filter(r=>passa(r,f,c)); // opções levam em conta os outros filtros (ex.: partidas do touro escolhido)
+  caixa.querySelectorAll("details.ms[data-f]").forEach(d=>{
+    const c=d.dataset.f, lista=base.filter(r=>passa(r,f,c)); // opções levam em conta os outros filtros (ex.: partidas dos touros escolhidos)
     const cont=new Map(); lista.forEach(r=>{const v=valF(r,c); cont.set(v,(cont.get(v)||0)+1);});
     let vals=[...cont.keys()]; vals=c==="data"?vals.sort().reverse():ordena(vals);
-    if(f[c]&&!cont.has(f[c])) vals.unshift(f[c]);
-    s.innerHTML=`<option value="">${ROT[c]}</option>`+vals.map(v=>`<option value="${esc(v)}">${esc(c==="data"?(v?fmtD(v):"(sem data)"):v)} (${cont.get(v)||0})</option>`).join("");
-    s.value=f[c]||""; s.classList.toggle("ativo",!!f[c]);
+    const m=marcados(f,c); m.forEach(v=>{if(!cont.has(v)) vals.unshift(v);});
+    d.querySelector("summary").textContent=!m.length?ROT[c]:m.length===1?rotV(c,m[0]):`${m.length} marcados`;
+    d.classList.toggle("ativo",!!m.length);
+    d.querySelector(".msList").innerHTML=
+      `<label class="msTodos"><input type="checkbox" data-todos ${m.length?"":"checked"}> ${esc(ROT[c])}</label>`+
+      vals.map(v=>`<label><input type="checkbox" value="${esc(v)}" ${m.includes(v)?"checked":""}> ${esc(rotV(c,v))} <span class="msg">(${cont.get(v)||0})</span></label>`).join("");
   });
-  caixa.querySelector(".limpaF").hidden=!Object.values(f).some(Boolean);
+  caixa.querySelector(".limpaF").hidden=!temFiltro(f);
 }
 [["filtrosIA","ia"],["filtrosDG","dg"]].forEach(([id,k])=>{
-  $(id).addEventListener("change",e=>{const s=e.target.closest("select[data-f]"); if(!s) return; filtros[k][s.dataset.f]=s.value; renderResumos();});
+  $(id).addEventListener("change",e=>{
+    const ck=e.target, d=ck.closest("details.ms"); if(!d) return; const c=d.dataset.f;
+    if(ck.hasAttribute("data-todos")) filtros[k][c]=[];
+    else{ const m=new Set(marcados(filtros[k],c)); ck.checked?m.add(ck.value):m.delete(ck.value); filtros[k][c]=[...m]; }
+    renderResumos();
+  });
+  $(id).addEventListener("toggle",e=>{ if(e.target.open) $(id).querySelectorAll("details.ms[open]").forEach(o=>{if(o!==e.target) o.open=false;}); },true);
   $(id).querySelector(".limpaF").onclick=()=>{filtros[k]={}; renderResumos();};
 });
-const textoFiltro=(f,n,total)=>Object.values(f).some(Boolean)?`<div class="info" style="margin:0 0 10px">Filtro: <b>${Object.entries(f).filter(([,v])=>v).map(([c,v])=>esc(c==="data"?(v?fmtD(v):"sem data"):v)).join(" · ")}</b> — ${n} de ${total} vaca${total!==1?"s":""}.</div>`:"";
+document.addEventListener("click",e=>{ if(!e.target.closest("details.ms")) document.querySelectorAll("details.ms[open]").forEach(o=>o.open=false); });
+const textoFiltro=(f,n,total)=>temFiltro(f)?`<div class="info" style="margin:0 0 10px">Filtro: <b>${Object.entries(f).filter(([,v])=>Array.isArray(v)&&v.length).map(([c,v])=>v.map(x=>esc(rotV(c,x))).join(" ou ")).join(" · ")}</b> — ${n} de ${total} vaca${total!==1?"s":""}.</div>`:"";
 function renderResumos(){
   atualizaDGR();
   const base=animais();
@@ -877,7 +900,7 @@ function renderResumos(){
   const aDG=base.filter(r=>passa(r,filtros.dg));
   const fora=todos().filter(r=>r.semIA&&r.dg);
   const gruposDG=[...GRUPOS,["partidaTouro","Touro – partida"]];
-  $("resDG").innerHTML=textoFiltro(filtros.dg,aDG.length,base.length)+(fora.length&&!Object.values(filtros.dg).some(Boolean)?`<div class="info"><b>⚠ ${fora.length} vaca${fora.length>1?"s":""} com DG sem registro de IATF</b> (não ${fora.length>1?"entram":"entra"} nos percentuais): ${DGS.map(d=>[d,fora.filter(r=>r.dg===d).length]).filter(x=>x[1]).map(([d,n])=>esc(d)+" "+n).join(" · ")}. Brincos: ${fora.map(r=>esc(r.brinco)).join(", ")}.</div>`:"")+(aDG.length?gruposDG.map(([c,n])=>{const a=agrupa(c,aDG);return `<h3>Por ${n.toLowerCase()}</h3>`+(a.linhas.length?htmlTab(headDG(n),a.linhas.map(x=>rowDG(x,1)),rowDG(a.tot,1)):'<div class="empty">Sem dados.</div>');}).join(""):`<div class="empty">${base.length?"Nenhuma vaca com esses filtros.":"Sem dados."}</div>`);
+  $("resDG").innerHTML=textoFiltro(filtros.dg,aDG.length,base.length)+(fora.length&&!temFiltro(filtros.dg)?`<div class="info"><b>⚠ ${fora.length} vaca${fora.length>1?"s":""} com DG sem registro de IATF</b> (não ${fora.length>1?"entram":"entra"} nos percentuais): ${DGS.map(d=>[d,fora.filter(r=>r.dg===d).length]).filter(x=>x[1]).map(([d,n])=>esc(d)+" "+n).join(" · ")}. Brincos: ${fora.map(r=>esc(r.brinco)).join(", ")}.</div>`:"")+(aDG.length?gruposDG.map(([c,n])=>{const a=agrupa(c,aDG);return `<h3>Por ${n.toLowerCase()}</h3>`+(a.linhas.length?htmlTab(headDG(n),a.linhas.map(x=>rowDG(x,1)),rowDG(a.tot,1)):'<div class="empty">Sem dados.</div>');}).join(""):`<div class="empty">${base.length?"Nenhuma vaca com esses filtros.":"Sem dados."}</div>`);
 }
 function renderTudo(){if(!P())return; renderSelects(); renderIA(); renderDG(); renderResumos(); if(!$("infoIA").hidden) mostrarInfo();}
 function msg(id,t,erro){const m=$(id);m.textContent=t;m.className="msg"+(erro?" err":"");clearTimeout(m._t);m._t=setTimeout(()=>m.textContent="",5000);}
