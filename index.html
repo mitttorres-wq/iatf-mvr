@@ -89,6 +89,10 @@ details.dataf summary .l{display:inline;margin:0}
 details.dataf .row{margin-top:8px;align-items:center}
 details.dataf .row input[type=date]{max-width:200px}
 details.dataf .rep{margin:0}
+.filtros{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-end;margin:0 0 12px}
+.filtros label{display:flex;flex-direction:column;gap:3px;flex:1 1 140px;min-width:0;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.filtros select{padding:7px 8px;font-size:14px;text-transform:none;letter-spacing:0;font-weight:400}
+.filtros select.ativo{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
 .tbl.seis{max-height:calc(6 * 38px + 34px)} /* cabeçalho + 6 animais; o resto rola dentro da caixa */
 table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;white-space:nowrap}
@@ -221,11 +225,26 @@ body{margin:0}
   </section>
 
   <section id="aba-ria" class="aba" hidden>
-    <div class="card"><div class="head"><h2>Vacas inseminadas por touro e potreiro (lote)</h2></div><div id="resIA"></div></div>
+    <div class="card"><div class="head"><h2>Vacas inseminadas por touro e potreiro (lote)</h2></div>
+      <div class="filtros" id="filtrosIA">
+        <label><span>Data da IA</span><select data-f="data"></select></label>
+        <label><span>Potreiro</span><select data-f="potreiro"></select></label>
+        <label><span>Touro</span><select data-f="semen"></select></label>
+        <label><span>Inseminador</span><select data-f="insem"></select></label>
+        <button type="button" class="sec mini limpaF" hidden>Limpar filtros</button>
+      </div>
+      <div id="resIA"></div></div>
   </section>
 
   <section id="aba-rdg" class="aba" hidden>
     <div class="card"><div class="head"><h2>Resumo do diagnóstico de gestação</h2></div>
+      <div class="filtros" id="filtrosDG">
+        <label><span>Touro</span><select data-f="semen"></select></label>
+        <label><span>Partida</span><select data-f="partida"></select></label>
+        <label><span>Inseminador</span><select data-f="insem"></select></label>
+        <label><span>Potreiro</span><select data-f="potreiro"></select></label>
+        <button type="button" class="sec mini limpaF" hidden>Limpar filtros</button>
+      </div>
       <p class="msg" style="margin:0">Percentuais sobre as vacas diagnosticadas. <b>Prenhez IATF</b> = Prenha + Invernar prenha. <b>Prenhez total</b> = Prenhez IATF + Prenha de touro.</p>
       <div id="resDG"></div></div>
   </section>
@@ -543,7 +562,7 @@ $("btnExcProp").onclick=async()=>{
   depoisDeGravar(); atual=props[0]?.id||null; ls.set("iatf_prop",atual||""); editId=null; sel.clear();
   renderProps(); renderTudo(); if(P()) msg("msgIA",`Propriedade "${p.nome}" excluída.`);
 };
-$("selProp").onchange=e=>{atual=e.target.value; ls.set("iatf_prop",atual); editId=null; sel.clear(); renderProps(); renderTudo();};
+$("selProp").onchange=e=>{atual=e.target.value; ls.set("iatf_prop",atual); editId=null; sel.clear(); filtros.ia={}; filtros.dg={}; renderProps(); renderTudo();};
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b)); aba=b.dataset.aba; renderProps();
   if(aba==="ia"||aba==="dg") posicionaImp();
@@ -782,10 +801,10 @@ $("tbDG").onclick=async e=>{
 
 // ---------- resumos ----------
 const SEM={potreiro:"(sem potreiro)",semen:"(sem sêmen)",insem:"(sem inseminador)"};
-const g=(r,c)=>r[c]||SEM[c];
+const g=(r,c)=>c==="partidaTouro"?`${r.semen||SEM.semen} – ${r.partida||"(sem partida)"}`:(r[c]||SEM[c]);
 // Resumo IA em lista: cada potreiro (lote) e, abaixo dele, os touros usados, com subtotal do potreiro
-function tabelaIA(){
-  const a=animais(), pots=ordena([...new Set(a.map(r=>g(r,"potreiro")))]);
+function tabelaIA(a=animais()){
+  const pots=ordena([...new Set(a.map(r=>g(r,"potreiro")))]);
   const grupos=pots.map(p=>{
     const doPot=a.filter(r=>g(r,"potreiro")===p);
     const touros=ordena([...new Set(doPot.map(r=>g(r,"semen")))]).map(t=>({touro:t,n:doPot.filter(r=>g(r,"semen")===t).length}));
@@ -819,7 +838,7 @@ function linha(nome,l){
   const n=d=>l.filter(r=>r.dg===d).length, diag=l.filter(r=>r.dg).length, c=DGR.map(n), iatf=n("Prenha")+n("Invernar prenha");
   return {nome,insem:l.length,diag,c,iatf,total:iatf+n("Prenha de touro"),sem:l.length-diag};
 }
-function agrupa(campo){const a=animais(); return {linhas:ordena([...new Set(a.map(r=>g(r,campo)))]).map(k=>linha(k,a.filter(r=>g(r,campo)===k))),tot:linha("TOTAL",a)};}
+function agrupa(campo,a=animais()){return {linhas:ordena([...new Set(a.map(r=>g(r,campo)))]).map(k=>linha(k,a.filter(r=>g(r,campo)===k))),tot:linha("TOTAL",a)};}
 const headDG=n=>[n,"Inseminadas","Diagnosticadas",...DGR.flatMap(d=>[d,"%"]),"Prenhez IATF %","Prenhez total %","Sem DG"];
 const rowDG=(x,txt)=>[x.nome,x.insem,x.diag,...x.c.flatMap(n=>[n,txt?fmtP(pct(n,x.diag)):pct(n,x.diag)]),txt?fmtP(pct(x.iatf,x.diag)):pct(x.iatf,x.diag),txt?fmtP(pct(x.total,x.diag)):pct(x.total,x.diag),x.sem];
 const GRUPOS=[["potreiro","Potreiro (lote)"],["semen","Touro (sêmen)"],["insem","Inseminador"]];
@@ -827,11 +846,38 @@ function htmlTab(head,body,tot){
   const td=(v,i)=>`<td class="${i?"n":""}">${esc(v)}</td>`;
   return `<div class="tbl"><table><thead><tr>${head.map((h,i)=>`<th class="${i?"n":""}">${esc(h)}</th>`).join("")}</tr></thead><tbody>${body.map(r=>`<tr>${r.map(td).join("")}</tr>`).join("")}<tr class="tot">${tot.map(td).join("")}</tr></tbody></table></div>`;
 }
+// ---- filtros dos resumos (podem ser combinados; valem só para a tela, não mudam os dados) ----
+const filtros={ia:{},dg:{}};
+const ROT={data:"Todas as datas",potreiro:"Todos os potreiros",semen:"Todos os touros",insem:"Todos os inseminadores",partida:"Todas as partidas"};
+const valF=(r,c)=>c==="data"?(r.data||""):c==="partida"?(r.partida||"(sem partida)"):g(r,c);
+const passa=(r,f,menos)=>Object.entries(f).every(([c,v])=>c===menos||!v||valF(r,c)===v);
+function montaFiltros(caixaId,f,base){
+  const caixa=$(caixaId);
+  caixa.querySelectorAll("select[data-f]").forEach(s=>{
+    const c=s.dataset.f, lista=base.filter(r=>passa(r,f,c)); // opções levam em conta os outros filtros (ex.: partidas do touro escolhido)
+    const cont=new Map(); lista.forEach(r=>{const v=valF(r,c); cont.set(v,(cont.get(v)||0)+1);});
+    let vals=[...cont.keys()]; vals=c==="data"?vals.sort().reverse():ordena(vals);
+    if(f[c]&&!cont.has(f[c])) vals.unshift(f[c]);
+    s.innerHTML=`<option value="">${ROT[c]}</option>`+vals.map(v=>`<option value="${esc(v)}">${esc(c==="data"?(v?fmtD(v):"(sem data)"):v)} (${cont.get(v)||0})</option>`).join("");
+    s.value=f[c]||""; s.classList.toggle("ativo",!!f[c]);
+  });
+  caixa.querySelector(".limpaF").hidden=!Object.values(f).some(Boolean);
+}
+[["filtrosIA","ia"],["filtrosDG","dg"]].forEach(([id,k])=>{
+  $(id).addEventListener("change",e=>{const s=e.target.closest("select[data-f]"); if(!s) return; filtros[k][s.dataset.f]=s.value; renderResumos();});
+  $(id).querySelector(".limpaF").onclick=()=>{filtros[k]={}; renderResumos();};
+});
+const textoFiltro=(f,n,total)=>Object.values(f).some(Boolean)?`<div class="info" style="margin:0 0 10px">Filtro: <b>${Object.entries(f).filter(([,v])=>v).map(([c,v])=>esc(c==="data"?(v?fmtD(v):"sem data"):v)).join(" · ")}</b> — ${n} de ${total} vaca${total!==1?"s":""}.</div>`:"";
 function renderResumos(){
-  atualizaDGR(); const t=tabelaIA();
-  $("resIA").innerHTML=t.total?htmlResumoIA(t):'<div class="empty">As contagens aparecem aqui assim que houver inseminações.</div>';
+  atualizaDGR();
+  const base=animais();
+  montaFiltros("filtrosIA",filtros.ia,base); montaFiltros("filtrosDG",filtros.dg,base);
+  const aIA=base.filter(r=>passa(r,filtros.ia)), t=tabelaIA(aIA);
+  $("resIA").innerHTML=textoFiltro(filtros.ia,aIA.length,base.length)+(t.total?htmlResumoIA(t):`<div class="empty">${base.length?"Nenhuma vaca com esses filtros.":"As contagens aparecem aqui assim que houver inseminações."}</div>`);
+  const aDG=base.filter(r=>passa(r,filtros.dg));
   const fora=todos().filter(r=>r.semIA&&r.dg);
-  $("resDG").innerHTML=(fora.length?`<div class="info"><b>⚠ ${fora.length} vaca${fora.length>1?"s":""} com DG sem registro de IATF</b> (não ${fora.length>1?"entram":"entra"} nos percentuais): ${DGS.map(d=>[d,fora.filter(r=>r.dg===d).length]).filter(x=>x[1]).map(([d,n])=>esc(d)+" "+n).join(" · ")}. Brincos: ${fora.map(r=>esc(r.brinco)).join(", ")}.</div>`:"")+GRUPOS.map(([c,n])=>{const a=agrupa(c);return `<h3>Por ${n.toLowerCase()}</h3>`+(a.linhas.length?htmlTab(headDG(n),a.linhas.map(x=>rowDG(x,1)),rowDG(a.tot,1)):'<div class="empty">Sem dados.</div>');}).join("");
+  const gruposDG=[...GRUPOS,["partidaTouro","Touro – partida"]];
+  $("resDG").innerHTML=textoFiltro(filtros.dg,aDG.length,base.length)+(fora.length&&!Object.values(filtros.dg).some(Boolean)?`<div class="info"><b>⚠ ${fora.length} vaca${fora.length>1?"s":""} com DG sem registro de IATF</b> (não ${fora.length>1?"entram":"entra"} nos percentuais): ${DGS.map(d=>[d,fora.filter(r=>r.dg===d).length]).filter(x=>x[1]).map(([d,n])=>esc(d)+" "+n).join(" · ")}. Brincos: ${fora.map(r=>esc(r.brinco)).join(", ")}.</div>`:"")+(aDG.length?gruposDG.map(([c,n])=>{const a=agrupa(c,aDG);return `<h3>Por ${n.toLowerCase()}</h3>`+(a.linhas.length?htmlTab(headDG(n),a.linhas.map(x=>rowDG(x,1)),rowDG(a.tot,1)):'<div class="empty">Sem dados.</div>');}).join(""):`<div class="empty">${base.length?"Nenhuma vaca com esses filtros.":"Sem dados."}</div>`);
 }
 function renderTudo(){if(!P())return; renderSelects(); renderIA(); renderDG(); renderResumos(); if(!$("infoIA").hidden) mostrarInfo();}
 function msg(id,t,erro){const m=$(id);m.textContent=t;m.className="msg"+(erro?" err":"");clearTimeout(m._t);m._t=setTimeout(()=>m.textContent="",5000);}
