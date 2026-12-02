@@ -134,6 +134,7 @@ body{margin:0}
     <select id="selProp" aria-label="Propriedade"></select>
     <button id="btnNovaProp" class="sec">+ Propriedade</button>
     <button id="btnRenProp" class="sec">Renomear</button>
+    <button id="btnExcProp" class="del" aria-label="Excluir propriedade">Excluir</button>
   </div>
 </div></div>
 <nav class="tabs" role="tablist">
@@ -484,7 +485,7 @@ function renderProps(){
   const tem=!!P();
   $("aviso").hidden=tem; if(!tem&&carregado) $("aviso").innerHTML="Nenhuma propriedade cadastrada. Toque em <b>+ Propriedade</b> para começar.";
   document.querySelectorAll(".aba").forEach(s=>s.hidden=!tem||s.id!=="aba-"+aba);
-  $("btnRenProp").disabled=$("btnExcel").disabled=!tem;
+  $("btnRenProp").disabled=$("btnExcel").disabled=$("btnExcProp").disabled=!tem;
   if(tem) mostraPref(); // prefixo é de cada propriedade
 }
 $("btnNovaProp").onclick=async()=>{
@@ -493,6 +494,20 @@ $("btnNovaProp").onclick=async()=>{
   salvarProp(p); editId=null; renderProps(); renderTudo();
 };
 $("btnRenProp").onclick=async()=>{const p=P(); if(!p) return; const n=await perguntar("Novo nome da propriedade:",p.nome); if(!n) return; p.nome=n; salvarProp(p); renderProps();};
+// Excluir propriedade: marca a propriedade, as inseminações/DGs e os chips dela como excluídos (some de todos os aparelhos)
+$("btnExcProp").onclick=async()=>{
+  const p=P(); if(!p) return;
+  const recs=Object.values(est.recs).filter(r=>r.pid===p.id&&!r.excluido), chips=Object.values(est.chips).filter(c=>c.pid===p.id&&!c.excluido);
+  const nome=await perguntar(`⚠ Excluir a propriedade "${p.nome}" com ${recs.length} inseminaç${recs.length!==1?"ões":"ão"}/DG${chips.length?` e ${chips.length} chip${chips.length!==1?"s":""}`:""}? Isso some de todos os aparelhos e da planilha. Para confirmar, digite o nome da propriedade:`);
+  if(nome===null) return;
+  if(semAcento(nome)!==semAcento(p.nome)) return msg("msgIA","O nome digitado não confere. Nada foi excluído.",1);
+  recs.forEach(r=>salvarRecObj({...r,excluido:true}));
+  chips.forEach(c=>{est.chips[c.id]={...c,excluido:true,atualizado:Date.now()}; enfileirar("chip",est.chips[c.id]);});
+  est.props[p.id]={...est.props[p.id],excluido:true,atualizado:Date.now()}; enfileirar("prop",est.props[p.id]);
+  try{localStorage.removeItem("iatf_pref_"+p.id)}catch{}
+  depoisDeGravar(); atual=props[0]?.id||null; ls.set("iatf_prop",atual||""); editId=null; sel.clear();
+  renderProps(); renderTudo(); if(P()) msg("msgIA",`Propriedade "${p.nome}" excluída.`);
+};
 $("selProp").onchange=e=>{atual=e.target.value; ls.set("iatf_prop",atual); editId=null; sel.clear(); renderProps(); renderTudo();};
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b)); aba=b.dataset.aba; renderProps();
