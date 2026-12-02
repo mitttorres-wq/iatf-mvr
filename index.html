@@ -870,9 +870,9 @@ function campoDe(h){
   if(/data|^date$/.test(t)) return "data";
   if(/^sire$/.test(t)) return "semen";
   if(/^dg\b|diagn|resultado|gestac/.test(t)) return "dg";
-  if(/chip|eletr|\beid\b|rfid|sisbov|transponder|bolus/.test(t)) return "chip";
+  if(/chip|eletr|\beid\b|\bide\b|rfid|sisbov|transponder|bolus/.test(t)) return "chip"; // IDE = identificação eletrônica (Tru-Test em português)
   // brinco visual: inclui os nomes do bastão Tru-Test/Datamars (VID, Visual ID) e de outros sistemas
-  if(/brinco|^animal|^vaca|identifica|^n[ºo°.]?$|\bvid\b|visual|manejo|management|mgmt|^n(u|ú)?mero|^nro?\b/.test(t)) return "brinco";
+  if(/brinco|^animal|^vaca|identifica|^n[ºo°.]?$|\bvid\b|\bidv\b|visual|manejo|management|mgmt|^n(u|ú)?mero|^nro?\b/.test(t)) return "brinco";
   if(/partida/.test(t)) return "partida";
   if(/insemina/.test(t)) return "insem";
   if(/semen|touro/.test(t)) return "semen";
@@ -944,7 +944,7 @@ $("impArq").onchange=async e=>{
     const t=acharTabela(planilhas);
     if(!t){
       const cab=(planilhas[0]?.rows||[]).find(r=>r.filter(x=>String(x).trim()).length>=3)||[];
-      throw new Error("Não achei a coluna do brinco nem do chip no cabeçalho (procurei nas 60 primeiras linhas). Colunas que encontrei: "+(cab.map(x=>String(x).trim()).filter(Boolean).slice(0,15).join(" · ")||"nenhuma")+". O brinco precisa estar numa coluna chamada Brinco, VID ou ID visual; o chip em Chip, EID ou SISBOV.");
+      throw new Error("Não achei a coluna do brinco nem do chip no cabeçalho (procurei nas 60 primeiras linhas). Colunas que encontrei: "+(cab.map(x=>String(x).trim()).filter(Boolean).slice(0,15).join(" · ")||"nenhuma")+". O brinco precisa estar numa coluna chamada Brinco, VID, IDV ou ID visual; o chip em Chip, EID, IDE ou SISBOV.");
     }
     const recs=[], dgRuim=new Set(); let semBrinco=0;
     for(const r of t.rows.slice(t.hi+1)){
