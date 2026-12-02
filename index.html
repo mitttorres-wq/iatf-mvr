@@ -814,7 +814,7 @@ function campoDe(h){
   if(/insemina/.test(t)) return "insem";
   if(/semen|touro/.test(t)) return "semen";
   if(/potreiro|lote|piquete|invernada/.test(t)) return "potreiro";
-  if(/obs/.test(t)) return "obs";
+  if(/obs|^notas?\b|^notes?\b|coment|anota/.test(t)) return "obs"; // "Nota"/"Note" do bastão Tru-Test também
   if(/situa/.test(t)) return "situacao";
   return null;
 }
