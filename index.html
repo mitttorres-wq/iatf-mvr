@@ -45,6 +45,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .sp{flex:1}
 .logo{width:56px;height:56px;border-radius:50%;object-fit:cover;border:1px solid var(--line);background:#f7f3ee;flex:none}
 .bar2{padding-top:0}
+#btnExcProp{margin-left:auto;padding:6px 10px;font-size:15px;line-height:1;color:var(--warn);border-color:var(--warn)}
 .bar2 select{flex:1;min-width:0;max-width:420px}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;gap:2px;background:var(--surface);border-top:1px solid var(--line);
   padding-bottom:env(safe-area-inset-bottom,0px);padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px));box-shadow:0 -2px 10px rgb(0 0 0 / .06)}
@@ -134,7 +135,7 @@ body{margin:0}
     <select id="selProp" aria-label="Propriedade"></select>
     <button id="btnNovaProp" class="sec">+ Propriedade</button>
     <button id="btnRenProp" class="sec">Renomear</button>
-    <button id="btnExcProp" class="del" aria-label="Excluir propriedade">Excluir</button>
+    <button id="btnExcProp" class="ic del" aria-label="Excluir propriedade" title="Excluir propriedade">✕</button>
   </div>
 </div></div>
 <nav class="tabs" role="tablist">
