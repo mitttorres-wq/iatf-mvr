@@ -89,6 +89,9 @@ details.dataf summary .l{display:inline;margin:0}
 details.dataf .row{margin-top:8px;align-items:center}
 details.dataf .row input[type=date]{max-width:200px}
 details.dataf .rep{margin:0}
+.visIA{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.visIA button{padding:6px 10px;font-size:13px;background:var(--surface);color:var(--accent);text-transform:none;letter-spacing:0}
+.visIA button.on{background:var(--accent);color:var(--accent-fg)}
 .filtros{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-end;margin:0 0 12px}
 .filtros .fcampo{display:flex;flex-direction:column;gap:3px;flex:1 1 140px;min-width:0;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .filtros .fcampo{position:relative}
@@ -234,7 +237,14 @@ body{margin:0}
   </section>
 
   <section id="aba-ria" class="aba" hidden>
-    <div class="card"><div class="head"><h2>Vacas inseminadas por touro e potreiro (lote)</h2></div>
+    <div class="card"><div class="head"><h2 id="titIA">Vacas inseminadas por touro e potreiro (lote)</h2></div>
+      <div class="visIA" id="visIA" role="group" aria-label="Como agrupar o resumo">
+        <span>Ver</span>
+        <button type="button" data-v="pt">Potreiro › touro</button>
+        <button type="button" data-v="tp">Touro › potreiro</button>
+        <button type="button" data-v="t">Só touro</button>
+        <button type="button" data-v="p">Só potreiro</button>
+      </div>
       <div class="filtros" id="filtrosIA">
         <div class="fcampo"><span>Data da IA</span><details class="ms" data-f="data"><summary></summary><div class="msList"></div></details></div>
         <div class="fcampo"><span>Potreiro</span><details class="ms" data-f="potreiro"><summary></summary><div class="msList"></div></details></div>
@@ -824,31 +834,40 @@ $("tbDG").onclick=async e=>{
 // ---------- resumos ----------
 const SEM={potreiro:"(sem potreiro)",semen:"(sem sêmen)",insem:"(sem inseminador)"};
 const g=(r,c)=>c==="partidaTouro"?`${r.semen||SEM.semen} – ${r.partida||"(sem partida)"}`:(r[c]||SEM[c]);
-// Resumo IA em lista: cada potreiro (lote) e, abaixo dele, os touros usados, com subtotal do potreiro
-function tabelaIA(a=animais()){
-  const pots=ordena([...new Set(a.map(r=>g(r,"potreiro")))]);
-  const grupos=pots.map(p=>{
-    const doPot=a.filter(r=>g(r,"potreiro")===p);
-    const touros=ordena([...new Set(doPot.map(r=>g(r,"semen")))]).map(t=>({touro:t,n:doPot.filter(r=>g(r,"semen")===t).length}));
-    return {pot:p,total:doPot.length,touros};
-  });
-  const geral=ordena([...new Set(a.map(r=>g(r,"semen")))]).map(t=>({touro:t,n:a.filter(r=>g(r,"semen")===t).length}));
-  return {grupos,geral,total:a.length};
+// Resumo IA: como agrupar (escolha fica guardada no aparelho)
+//  pt = cada potreiro e, abaixo, os touros · tp = cada touro e, abaixo, os potreiros · t = só touro · p = só potreiro
+const VIS_IA={pt:["potreiro","semen"],tp:["semen","potreiro"],t:["semen",null],p:["potreiro",null]};
+const NOME_IA={potreiro:"Potreiro (lote)",semen:"Touro (sêmen)"};
+const TIT_IA={pt:"Vacas inseminadas por potreiro (lote) e touro",tp:"Vacas inseminadas por touro e potreiro (lote)",t:"Vacas inseminadas por touro",p:"Vacas inseminadas por potreiro (lote)"};
+let visIA=VIS_IA[localStorage.getItem("iatf_visIA")]?localStorage.getItem("iatf_visIA"):"pt";
+const conta=(a,c)=>ordena([...new Set(a.map(r=>g(r,c)))]).map(k=>({nome:k,n:a.filter(r=>g(r,c)===k).length}));
+function tabelaIA(a=animais(),vis="pt"){
+  const [c1,c2]=VIS_IA[vis];
+  const grupos=conta(a,c1).map(x=>({nome:x.nome,total:x.n,subs:c2?conta(a.filter(r=>g(r,c1)===x.nome),c2):[]}));
+  return {vis,c1,c2,grupos,geral:c2?conta(a,c2):[],total:a.length};
 }
 const fmtPct=(n,d)=>fmtP(pct(n,d));
 function htmlResumoIA(t){
+  if(!t.c2){ // lista simples: só touro ou só potreiro
+    const linhas=t.grupos.map(x=>`<tr><td>${esc(x.nome)}</td><td class="n">${x.total}</td><td class="n">${fmtPct(x.total,t.total)}</td></tr>`).join("");
+    return `<div class="tbl"><table><thead><tr><th>${NOME_IA[t.c1]}</th><th class="n">Vacas</th><th class="n">%</th></tr></thead><tbody>${linhas}
+      <tr class="tot"><td>TOTAL</td><td class="n">${t.total}</td><td class="n">100,0%</td></tr></tbody></table></div>`;
+  }
+  const sub=(x,d)=>`<tr><td></td><td>${esc(x.nome)}</td><td class="n">${x.n}</td><td class="n">${fmtPct(x.n,d)}</td></tr>`;
   const linhas=t.grupos.map(gp=>
-    `<tr class="pot"><td colspan="2"><b>${esc(gp.pot)}</b></td><td class="n"><b>${gp.total}</b></td><td class="n"><b>${fmtPct(gp.total,t.total)}</b></td></tr>`+
-    gp.touros.map(x=>`<tr><td></td><td>${esc(x.touro)}</td><td class="n">${x.n}</td><td class="n">${fmtPct(x.n,gp.total)}</td></tr>`).join("")).join("");
-  const geral=t.geral.map(x=>`<tr><td></td><td>${esc(x.touro)}</td><td class="n">${x.n}</td><td class="n">${fmtPct(x.n,t.total)}</td></tr>`).join("");
-  return `<div class="tbl"><table class="resIA"><thead><tr><th>Lote</th><th>Touro</th><th class="n">Vacas</th><th class="n">%</th></tr></thead><tbody>${linhas}
-    <tr class="tot"><td colspan="2">TOTAL</td><td class="n">${t.total}</td><td class="n">100,0%</td></tr>${geral}</tbody></table></div>
-    <p class="msg">% do potreiro: participação no total de vacas. % do touro: dentro do potreiro (no total, dentro da propriedade).</p>`;
+    `<tr class="pot"><td colspan="2"><b>${esc(gp.nome)}</b></td><td class="n"><b>${gp.total}</b></td><td class="n"><b>${fmtPct(gp.total,t.total)}</b></td></tr>`+
+    gp.subs.map(x=>sub(x,gp.total)).join("")).join("");
+  const n1=t.c1==="potreiro"?"potreiro":"touro", n2=t.c2==="potreiro"?"potreiro":"touro";
+  return `<div class="tbl"><table class="resIA"><thead><tr><th>${t.c1==="potreiro"?"Lote":"Touro"}</th><th>${t.c2==="potreiro"?"Lote":"Touro"}</th><th class="n">Vacas</th><th class="n">%</th></tr></thead><tbody>${linhas}
+    <tr class="tot"><td colspan="2">TOTAL</td><td class="n">${t.total}</td><td class="n">100,0%</td></tr>${t.geral.map(x=>sub(x,t.total)).join("")}</tbody></table></div>
+    <p class="msg">% do ${n1}: participação no total de vacas. % do ${n2}: dentro do ${n1} (no total, dentro da propriedade).</p>`;
 }
+document.querySelectorAll("#visIA button").forEach(b=>b.onclick=()=>{visIA=b.dataset.v; localStorage.setItem("iatf_visIA",visIA); renderResumos();});
 function linhasExcelIA(t){ // mesma organização para a planilha baixada
-  const rows=[H(["Potreiro (lote)","Touro (sêmen)","Vacas","%"])];
-  t.grupos.forEach(gp=>{rows.push(H([gp.pot,"",gp.total,pct(gp.total,t.total)])); gp.touros.forEach(x=>rows.push(["",x.touro,x.n,pct(x.n,gp.total)]));});
-  rows.push(H(["TOTAL","",t.total,100])); t.geral.forEach(x=>rows.push(["",x.touro,x.n,pct(x.n,t.total)]));
+  if(!t.c2) return [H([NOME_IA[t.c1],"Vacas","%"]),...t.grupos.map(x=>[x.nome,x.total,pct(x.total,t.total)]),H(["TOTAL",t.total,100])];
+  const rows=[H([NOME_IA[t.c1],NOME_IA[t.c2],"Vacas","%"])];
+  t.grupos.forEach(gp=>{rows.push(H([gp.nome,"",gp.total,pct(gp.total,t.total)])); gp.subs.forEach(x=>rows.push(["",x.nome,x.n,pct(x.n,gp.total)]));});
+  rows.push(H(["TOTAL","",t.total,100])); t.geral.forEach(x=>rows.push(["",x.nome,x.n,pct(x.n,t.total)]));
   return rows;
 }
 const pct=(n,d)=>d?Math.round(n/d*1000)/10:null;
@@ -908,7 +927,8 @@ function renderResumos(){
   atualizaDGR();
   const base=animais();
   montaFiltros("filtrosIA",filtros.ia,base); montaFiltros("filtrosDG",filtros.dg,base);
-  const aIA=base.filter(r=>passa(r,filtros.ia)), t=tabelaIA(aIA);
+  const aIA=base.filter(r=>passa(r,filtros.ia)), t=tabelaIA(aIA,visIA);
+  $("titIA").textContent=TIT_IA[visIA]; document.querySelectorAll("#visIA button").forEach(b=>b.classList.toggle("on",b.dataset.v===visIA));
   $("resIA").innerHTML=textoFiltro(filtros.ia,aIA.length,base.length)+(t.total?htmlResumoIA(t):`<div class="empty">${base.length?"Nenhuma vaca com esses filtros.":"As contagens aparecem aqui assim que houver inseminações."}</div>`);
   const aDG=base.filter(r=>passa(r,filtros.dg));
   const fora=todos().filter(r=>r.semIA&&r.dg);
@@ -948,7 +968,8 @@ $("btnExcel").onclick=async()=>{
   add("Inseminação",[H(["Brinco","Chip","Sêmen","Partida","Inseminador","Potreiro (lote)","Data","Observação"]),...recs.map(r=>[brincoPlan(r),r.chip||"",r.semen,r.partida,r.insem,r.potreiro,fmtD(r.data),r.obs])],[12,18,18,12,16,16,12,30]);
   const foraIA=todos().filter(r=>r.semIA);
   add("Diagnóstico",[H(["Brinco","Chip","Sêmen","Partida","Inseminador","Potreiro (lote)","Data IA","DG","Data DG","Situação"]),...animais().map(r=>[brincoPlan(r),r.chip||"",r.semen,r.partida,r.insem,r.potreiro,fmtD(r.data),r.dg,fmtD(r.dgData),semBrincoR(r)?"Sem brinco":""]),...foraIA.map(r=>[brincoPlan(r),r.chip||"","","","","",r.dg,fmtD(r.dgData),"Sem registro de IATF"])],[12,18,18,12,16,16,12,16,12,22]);
-  const t=tabelaIA(); add("Resumo Inseminação",[H([p.nome+" — vacas inseminadas por potreiro e touro"]),[],...linhasExcelIA(t)],[20,22,10,10]);
+  add("Resumo Inseminação",[H([p.nome+" — vacas inseminadas por potreiro e touro"]),[],...linhasExcelIA(tabelaIA(animais(),"pt")),
+    [],H(["Por touro"]),...linhasExcelIA(tabelaIA(animais(),"t")),[],H(["Por potreiro (lote)"]),...linhasExcelIA(tabelaIA(animais(),"p"))],[20,22,10,10]);
   const s4=[H([p.nome+" — resumo do diagnóstico de gestação (% sobre diagnosticadas)"])];
   GRUPOS.forEach(([c,n])=>{const a=agrupa(c); s4.push([],H(["Por "+n.toLowerCase()]),H(headDG(n)),...a.linhas.map(x=>rowDG(x)),H(rowDG(a.tot)));});
   if(foraIA.length) s4.push([],["Vacas com DG sem registro de IATF (fora dos percentuais)",foraIA.length],...DGS.map(d=>[d,foraIA.filter(r=>r.dg===d).length]).filter(x=>x[1]),["Brincos",foraIA.map(r=>r.brinco).join(", ")]);
