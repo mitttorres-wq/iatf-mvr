@@ -668,9 +668,10 @@ function poeBrincoCompleto(id,b){const el=$(id); el.value=b; el.dataset.completo
 function lerChip(par,salvar){
   const c=$(par+"Chip").value.trim(); if(!c) return;
   const b=brincoDoChip(c), m=par==="f"?"msgIA":"msgDG";
-  if(b&&par==="f"&&ehPlaceholder(b,c)&&!editId){ // vaca já importada só com o chip: mostra a linha dela para pôr o brinco
-    $("buscaIA").value=c; renderIA();
-    return msg(m,`Este chip já está na lista sem brinco. Toque na linha dele abaixo, digite o brinco e salve.`,1);
+  if(b&&ehPlaceholder(b,c)){ // vaca que só tem chip (sem brinco): pode salvar só com o chip
+    if(par==="d"){ $("dBrinco").value=""; $("dBrinco").dataset.completo=""; mostraPref(); mostrarInfo(); return msg(m,`Chip ${c}: vaca sem brinco. Escolha o resultado do DG.`); }
+    if(!editId) return msg(m,`Chip ${c} já está na lista (vaca sem brinco). Se ela tiver brinco, digite; senão toque em Salvar.`);
+    return;
   }
   if(b){
     poeBrincoCompleto(par+"Brinco",b);
@@ -679,7 +680,9 @@ function lerChip(par,salvar){
     if(salvar&&par==="f"&&!editId){ salvarIA(); return; }
     if(par==="d") return; // falta só tocar no resultado do DG
   } else {
-    msg(m,"Chip novo nesta propriedade: digite o brinco desta vaca. A ligação fica guardada.",1);
+    if(par==="d") mostrarInfo();
+    msg(m,par==="f"?"Chip novo: se a vaca tiver brinco, digite (a ligação fica guardada). Se não tiver, toque em Salvar só com o chip."
+      :"Chip novo nesta propriedade: digite o brinco, ou escolha o resultado para salvar só com o chip.");
   }
   $(par+"Brinco").focus();
 }
@@ -687,18 +690,22 @@ function lerChip(par,salvar){
   $(par+"Chip").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault(); lerChip(par,true);}});
   $(par+"Chip").addEventListener("change",()=>lerChip(par,false));
 });
+// vaca sem brinco: usa o brinco já ligado ao chip; se não houver, fica identificada pelo próprio chip ("sem brinco")
+const brincoOuChip=(id,chip)=>brincoF(id)||(chip?(brincoDoChip(chip)||chip):"");
+const rotuloVaca=(b,chip)=>ehPlaceholder(b,chip)?`Chip ${chip} (sem brinco)`:`Brinco ${b}`;
 async function salvarIA(){
-  const brinco=brincoF("fBrinco"), chip=$("fChip").value.trim();
-  if(chip&&brinco){
+  const digitado=brincoF("fBrinco"), chip=$("fChip").value.trim(), brinco=brincoOuChip("fBrinco",chip);
+  if(chip&&digitado){
     const ligado=brincoDoChip(chip);
     if(ligado&&!ehPlaceholder(ligado,chip)&&chave(ligado)!==chave(brinco)&&!await confirmar(`⚠ O chip ${chip} está ligado ao brinco ${ligado}. Trocar a ligação para o brinco ${brinco}?`)) return $("fBrinco").focus();
   }
-  if(!brinco){$("fBrinco").focus();return msg("msgIA","Digite o brinco.",1);}
+  if(!brinco){$("fBrinco").focus();return msg("msgIA","Digite o brinco ou leia o chip.",1);}
   const r={brinco,chip,semen:$("fSemen").value,partida:$("fPartida").value,insem:$("fInsem").value,potreiro:$("fPotreiro").value,obs:$("fObs").value.trim(),data:$("fData").value};
-  if(editId){const id=editId; ligaChip(chip,brinco); mudaRec(id,x=>({...x,...r})); msg("msgIA","Registro do brinco "+brinco+" atualizado.");}
+  const sem=ehPlaceholder(brinco,chip);
+  if(editId){const id=editId; ligaChip(chip,brinco); mudaRec(id,x=>({...x,...r})); msg("msgIA",`Registro ${sem?"do chip "+chip+" (sem brinco)":"do brinco "+brinco} atualizado.`);}
   else{
-    if(ia().some(x=>chave(x.brinco)===chave(brinco)) && !await confirmar(`O brinco ${brinco} já foi inseminado nesta propriedade. Salvar outra inseminação?`)) return;
-    ligaChip(chip,brinco); addRec({id:uid(),criado:Date.now(),...r,dg:"",dgData:""}); msg("msgIA",`Brinco ${brinco}${chip?" (chip "+chip+")":""} salvo.`);
+    if(ia().some(x=>chave(x.brinco)===chave(brinco)) && !await confirmar(`${sem?"O chip "+chip:"O brinco "+brinco} já foi inseminado nesta propriedade. Salvar outra inseminação?`)) return;
+    ligaChip(chip,brinco); addRec({id:uid(),criado:Date.now(),...r,dg:"",dgData:""}); msg("msgIA",sem?`Chip ${chip} salvo (vaca sem brinco).`:`Brinco ${brinco}${chip?" (chip "+chip+")":""} salvo.`);
   }
   limparIA(); $(chip?"fChip":"fBrinco").focus(); // usando o bastão, já fica pronto para ler o próximo chip
 }
@@ -771,33 +778,33 @@ $("dgBtns").innerHTML=DGS.slice(0,3).map((d,i)=>`<button class="t${i}" data-dg="
 $("filtroDG").innerHTML+=DGS.map(d=>`<option>${d}</option>`).join("");
 function animais(){const m=new Map();ia().forEach(r=>{const k=chave(r.brinco),a=m.get(k);if(!a||(r.data||"")>(a.data||"")||((r.data||"")===(a.data||"")&&(r.criado||0)>(a.criado||0)))m.set(k,r);});return [...m.values()];}
 function mostrarInfo(){
-  const b=brincoF("dBrinco"), box=$("infoIA"); box.hidden=!b; if(!b) return;
+  const chipD=$("dChip").value.trim(), b=brincoOuChip("dBrinco",chipD), box=$("infoIA"); box.hidden=!b; if(!b) return;
   const r=ultimaIA(b);
   const nv=vezesIA(b);
   box.innerHTML=r?(nv>1?`<span class="err">⚠ Brinco repetido na IATF (${nv} inseminações). Abaixo, a mais recente — confira o brinco.</span><br>`:"")+(r.dg?`<span class="err">⚠ Este brinco já tem DG lançado.</span><br>`:"")+(semBrincoR(r)?`<b>Sem brinco</b> <span class="msg">(ligue o chip a um brinco na aba Inseminação)</span>`:`<b>Brinco ${esc(r.brinco)}</b>`)+`${r.chip?` · Chip ${esc(r.chip)}`:""} · Sêmen: <b>${esc(r.semen)||"–"}</b> · Partida: ${esc(r.partida)||"–"} · Inseminador: ${esc(r.insem)||"–"} · Potreiro: <b>${esc(r.potreiro)||"–"}</b> · IA em ${fmtD(r.data)||"–"}${r.obs?" · Obs.: "+esc(r.obs):""}${r.dg?`<br>DG atual: ${tagDG(r.dg)} ${fmtD(r.dgData)}`:""}`
-    :(()=>{const s=semIA(b); return `<span class="err">⚠ O brinco ${esc(b)} não está na IATF desta propriedade. Confira o brinco.</span> Se estiver certo, escolha o resultado e confirme para salvar mesmo assim.`+(s?`<br>Já lançado sem IATF: ${tagDG(s.dg)} ${fmtD(s.dgData)}`:"");})();
+    :(()=>{const s=semIA(b); return `<span class="err">⚠ ${ehPlaceholder(b,chipD)?`O chip ${esc(chipD)} (sem brinco)`:`O brinco ${esc(b)}`} não está na IATF desta propriedade. Confira.</span> Se estiver certo, escolha o resultado e confirme para salvar mesmo assim.`+(s?`<br>Já lançado sem IATF: ${tagDG(s.dg)} ${fmtD(s.dgData)}`:"");})();
 }
 $("dBrinco").addEventListener("input",mostrarInfo);
 $("dBrinco").addEventListener("keydown",e=>{if(e.key==="Enter")e.preventDefault();});
 $("dgBtns").onclick=async e=>{
   const res=e.target.closest("[data-dg]")?.dataset.dg; if(!res) return;
-  const b=brincoF("dBrinco"), chip=$("dChip").value.trim(); if(!b){$("dBrinco").focus();return msg("msgDG","Digite o brinco.",1);}
-  const r=ultimaIA(b), dData=$("dData").value;
-  if(chip){
+  const chip=$("dChip").value.trim(), b=brincoOuChip("dBrinco",chip); if(!b){$("dBrinco").focus();return msg("msgDG","Digite o brinco ou leia o chip.",1);}
+  const r=ultimaIA(b), dData=$("dData").value, nome=rotuloVaca(b,chip);
+  if(chip&&brincoF("dBrinco")){
     const ligado=brincoDoChip(chip);
     if(ligado&&!ehPlaceholder(ligado,chip)&&chave(ligado)!==chave(b)&&!await confirmar(`⚠ O chip ${chip} está ligado ao brinco ${ligado}. Trocar a ligação para o brinco ${b}?`)) return $("dBrinco").focus();
   }
   if(r){
-    if(r.dg && !await confirmar(`⚠ Brinco ${r.brinco} repetido no DG: já está lançado como "${r.dg}"${r.dgData?" em "+fmtD(r.dgData):""}. Confira o brinco. Trocar para "${res}"?`)) return $("dBrinco").focus();
-    if(!r.dg && vezesIA(b)>1 && !await confirmar(`⚠ Brinco ${r.brinco} aparece ${vezesIA(b)} vezes na IATF. O DG vai para a inseminação mais recente (${r.semen||"sem sêmen"}, ${fmtD(r.data)||"sem data"}). Salvar "${res}"?`)) return $("dBrinco").focus();
-    ligaChip(chip,r.brinco); mudaRec(r.id,x=>({...x,dg:res,dgData:dData,chip:x.chip||chip})); msg("msgDG",`Brinco ${r.brinco}: ${res}`); }
+    if(r.dg && !await confirmar(`⚠ ${nome} repetido no DG: já está lançado como "${r.dg}"${r.dgData?" em "+fmtD(r.dgData):""}. Confira. Trocar para "${res}"?`)) return $("dBrinco").focus();
+    if(!r.dg && vezesIA(b)>1 && !await confirmar(`⚠ ${nome} aparece ${vezesIA(b)} vezes na IATF. O DG vai para a inseminação mais recente (${r.semen||"sem sêmen"}, ${fmtD(r.data)||"sem data"}). Salvar "${res}"?`)) return $("dBrinco").focus();
+    ligaChip(chip,r.brinco); mudaRec(r.id,x=>({...x,dg:res,dgData:dData,chip:x.chip||chip})); msg("msgDG",`${nome}: ${res}`); }
   else{
     const s=semIA(b);
-    if(!await confirmar(`⚠ O brinco ${b} não está na lista da IATF desta propriedade. Confira o brinco. Salvar o DG "${res}" mesmo assim?`)) return $("dBrinco").focus();
+    if(!await confirmar(`⚠ ${ehPlaceholder(b,chip)?`O chip ${chip} (sem brinco)`:`O brinco ${b}`} não está na lista da IATF desta propriedade. Confira. Salvar o DG "${res}" mesmo assim?`)) return $("dBrinco").focus();
     ligaChip(chip,b);
     if(s) mudaRec(s.id,x=>({...x,dg:res,dgData:dData,chip:x.chip||chip}));
     else addRec({id:uid(),criado:Date.now(),brinco:b,chip,semen:"",partida:"",insem:"",potreiro:"",obs:"Sem registro de IATF",data:"",dg:res,dgData:dData,semIA:true});
-    msg("msgDG",`Brinco ${b}: ${res} (salvo sem IATF)`,1);
+    msg("msgDG",`${nome}: ${res} (salvo sem IATF)`,1);
   }
   $("dBrinco").value=""; $("dBrinco").dataset.completo=""; $("dChip").value=""; if(!$("rDataDG").checked) $("dData").value=hoje(); mostrarInfo(); mostraDatas(); mostraPref(); $(chip?"dChip":"dBrinco").focus();
 };
