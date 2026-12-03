@@ -198,7 +198,7 @@ body{margin:0}
       <p class="msg" id="impAjuda">A primeira linha com <b>Brinco</b> é o cabeçalho. Colunas reconhecidas: Brinco, Sêmen/Touro, Partida, Inseminador, Potreiro/Lote, Data, Observação, DG e Data DG. A ordem das colunas não importa. Os dados entram na propriedade selecionada.</p>
       <input type="file" id="impArq" accept=".xlsx,.csv" aria-label="Escolher planilha">
       <div id="impPrev" class="info" hidden></div>
-      <label class="rep" id="impOpt" hidden style="margin-top:10px"><input type="checkbox" id="impPular" checked>Brincos que já estão no app: não duplicar, só atualizar o DG</label>
+      <label class="rep" id="impOpt" hidden style="margin-top:10px"><input type="checkbox" id="impPular" checked>Brincos que já estão no app: não duplicar, só corrigir o que mudou (campos preenchidos na planilha)</label>
       <div class="acts" id="impActs" hidden><button id="impOk">Importar</button><button id="impCanc" class="sec">Cancelar</button><span id="msgImp" class="msg" role="status"></span></div>
     </details>
     <div class="card">
@@ -617,6 +617,19 @@ const chave=b=>String(b).trim().toLowerCase();
 const ia=()=>todos().filter(r=>!r.semIA); // vacas que estão na IATF
 const semIA=b=>todos().find(r=>r.semIA&&chave(r.brinco)===chave(b)); // DG de brinco que não está na IATF
 function ultimaIA(brinco){const k=chave(brinco);return ia().filter(r=>chave(r.brinco)===k).sort((a,b)=>(a.data||"").localeCompare(b.data||"")||(a.criado||0)-(b.criado||0)).pop();}
+// Importação de novo da mesma planilha: acha a vaca que já está no app (pelo brinco, ou pelo chip se ela entrou "sem brinco")
+function impExistente(r){
+  const ex=r.semIA?semIA(r.brinco):ultimaIA(r.brinco); if(ex) return ex;
+  if(!r.chip) return null;
+  return todos().find(x=>!!x.semIA===!!r.semIA&&semBrincoR(x)&&chaveChip(x.chip)===chaveChip(r.chip))||null;
+}
+// o que a planilha muda nessa vaca: só campos preenchidos na planilha e diferentes do app
+function impCorrecoes(ex,r){
+  const c={};
+  ["semen","partida","insem","potreiro","data","obs","dg","dgData","chip"].forEach(k=>{const v=String(r[k]??"").trim(); if(v&&v!==String(ex[k]??"").trim()) c[k]=v;});
+  if(semBrincoR(ex)&&r.brinco&&!ehPlaceholder(r.brinco,r.chip||ex.chip)) c.brinco=r.brinco;
+  return c;
+}
 // ---- prefixo do brinco (rastreabilidade): guardado por propriedade neste aparelho ----
 const prefKey=()=>"iatf_pref_"+atual;
 const pref=()=>lerJSON(prefKey())||{on:false,v:""};
@@ -1077,8 +1090,8 @@ $("impArq").onchange=async e=>{
       $("impOpt").hidden=true; $("impActs").hidden=!comDG.length; $("impOk").textContent=`Importar ${comDG.length} DG${comDG.length!==1?"s":""}`;
       return;
     }
-    const noApp=new Set(todos().map(r=>chave(r.brinco)));
-    const jaExiste=recs.filter(r=>noApp.has(chave(r.brinco))).length;
+    const existentes=recs.map(r=>impExistente(r)).filter(Boolean);
+    const jaExiste=existentes.length, nCorr=recs.filter(r=>{const ex=impExistente(r); return ex&&Object.keys(impCorrecoes(ex,r)).length;}).length;
     const cont=new Map(); recs.forEach(r=>cont.set(chave(r.brinco),(cont.get(chave(r.brinco))||0)+1));
     const repPl=[...cont.values()].filter(n=>n>1).length;
     const NOME={brinco:"Brinco",chip:"Chip",semen:"Sêmen",partida:"Partida",insem:"Inseminador",potreiro:"Potreiro",data:"Data IA",obs:"Observação",dg:"DG",dgData:"Data DG",situacao:"Situação"};
@@ -1088,7 +1101,8 @@ $("impArq").onchange=async e=>{
     $("impPrev").innerHTML=`<b>${esc(f.name)}</b>${planilhas.length>1?` · aba <b>${esc(t.nome)}</b>`:""}<br>
       <b>${recs.length}</b> linha${recs.length>1?"s":""} com brinco · ${recs.filter(r=>r.dg).length} com DG<br>
       Colunas usadas: ${reconhecidas.join(" · ")}${ignoradas.length?`<br>Colunas ignoradas: ${ignoradas.join(", ")}`:""}
-      ${jaExiste?`<br><span class="err">⚠ ${jaExiste} brinco${jaExiste>1?"s":""} já ${jaExiste>1?"estão":"está"} no app nesta propriedade.</span>`:""}
+      ${jaExiste?`<br><span class="err">⚠ ${jaExiste} brinco${jaExiste>1?"s":""} já ${jaExiste>1?"estão":"está"} no app nesta propriedade${nCorr?` · ${nCorr} com correç${nCorr>1?"ões":"ão"} na planilha (potreiro, touro, data…)`:" · nenhuma correção"}.</span>`:""}
+      ${jaExiste<recs.length?`<br>✓ ${recs.length-jaExiste} vaca${recs.length-jaExiste>1?"s":""} nova${recs.length-jaExiste>1?"s":""}.`:""}
       ${repPl?`<br><span class="err">⚠ ${repPl} brinco${repPl>1?"s":""} repetido${repPl>1?"s":""} dentro da planilha.</span>`:""}
       ${dgRuim.size?`<br><span class="err">⚠ DG não reconhecido (fica em branco): ${[...dgRuim].slice(0,8).map(esc).join(", ")}</span>`:""}
       ${soChip?`<br><span class="err">⚠ ${soChip} vaca${soChip>1?"s":""} com chip e sem brinco: ${soChip>1?"entram identificadas":"entra identificada"} pelo chip, com a marca "sem brinco". O brinco é preenchido quando você ligar o chip a um brinco.</span>`:""}
@@ -1122,11 +1136,12 @@ $("impOk").onclick=()=>{
     msg("msgDG",`Importado: ${nIA} DG${nIA!==1?"s":""} nas vacas da IATF${nFora?`, ${nFora} sem IATF`:""}.`);
     return;
   }
-  const pular=!$("impOpt").hidden&&$("impPular").checked, novos=[]; let atualizados=0, pulados=0;
+  const pular=!$("impOpt").hidden&&$("impPular").checked, novos=[], corrigidos=[]; let pulados=0;
   for(const r of impDados.recs){
-    const ex=pular?(r.semIA?semIA(r.brinco):ultimaIA(r.brinco)):null;
+    const ex=pular?impExistente(r):null;
     if(ex){
-      if(r.dg&&(r.dg!==ex.dg||r.dgData!==ex.dgData)){salvarRecObj({...est.recs[ex.id],dg:r.dg,dgData:r.dgData}); atualizados++;}
+      const c=impCorrecoes(est.recs[ex.id],r);
+      if(Object.keys(c).length){ const o={...est.recs[ex.id],...c}; salvarRecObj(o); corrigidos.push(o); }
       else pulados++;
       continue;
     }
@@ -1134,14 +1149,16 @@ $("impOk").onclick=()=>{
   }
   novos.forEach(salvarRecObj);
   impDados.recs.forEach(r=>ligaChip(r.chip,r.brinco));
-  // novos itens nas listas
+  // novos itens nas listas (das vacas novas e das corrigidas)
   const addL=(l,v)=>{if(v&&!l.includes(v)) l.push(v);};
+  const mexidas=[...novos,...corrigidos];
   let mudouL=false; const antes=JSON.stringify(listas);
-  novos.forEach(r=>{addL(listas.semen,r.semen);addL(listas.partida,r.partida);addL(listas.insem,r.insem);});
+  mexidas.forEach(r=>{addL(listas.semen,r.semen);addL(listas.partida,r.partida);addL(listas.insem,r.insem);});
   ["semen","partida","insem"].forEach(k=>ordena(listas[k])); mudouL=JSON.stringify(listas)!==antes;
   if(mudouL) salvarListas(); else depoisDeGravar();
-  const p=P(), pa=p.potreiros.length; novos.forEach(r=>addL(p.potreiros,r.potreiro)); if(p.potreiros.length!==pa){ordena(p.potreiros); salvarProp(p);}
-  const txt=`Importado: ${novos.length} nova${novos.length!==1?"s":""}${atualizados?`, ${atualizados} DG atualizado${atualizados>1?"s":""}`:""}${pulados?`, ${pulados} já existente${pulados>1?"s":""} sem mudança`:""}.`;
+  const p=P(), pa=p.potreiros.length; mexidas.forEach(r=>addL(p.potreiros,r.potreiro)); if(p.potreiros.length!==pa){ordena(p.potreiros); salvarProp(p);}
+  const nc=corrigidos.length;
+  const txt=`Importado: ${novos.length} nova${novos.length!==1?"s":""}${nc?`, ${nc} corrigida${nc>1?"s":""}`:""}${pulados?`, ${pulados} já existente${pulados>1?"s":""} sem mudança`:""}.`;
   limparImp(); renderTudo(); msg("msgIA",txt);
   $("cardImp").open=false;
 };
