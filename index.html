@@ -209,6 +209,7 @@ body{margin:0}
       <input type="file" id="impArq" accept=".xlsx,.csv" aria-label="Escolher planilha">
       <div id="impPrev" class="info" hidden></div>
       <label class="rep" id="impOpt" hidden style="margin-top:10px"><input type="checkbox" id="impPular" checked>Brincos que já estão no app: não duplicar, só corrigir o que mudou (campos preenchidos na planilha)</label>
+      <label class="rep" id="impOptLimpar" hidden style="margin-top:6px"><input type="checkbox" id="impLimpar"><span id="impLimparTxt"></span></label>
       <div class="acts" id="impActs" hidden><button id="impOk">Importar</button><button id="impCanc" class="sec">Cancelar</button><span id="msgImp" class="msg" role="status"></span></div>
     </details>
     <div class="card">
@@ -668,15 +669,23 @@ const ia=()=>todos().filter(r=>!r.semIA); // vacas que estão na IATF
 const semIA=b=>todos().find(r=>r.semIA&&chave(r.brinco)===chave(b)); // DG de brinco que não está na IATF
 function ultimaIA(brinco){const k=chave(brinco);return ia().filter(r=>chave(r.brinco)===k).sort((a,b)=>(a.data||"").localeCompare(b.data||"")||(a.criado||0)-(b.criado||0)).pop();}
 // Importação de novo da mesma planilha: acha a vaca que já está no app (pelo brinco, ou pelo chip se ela entrou "sem brinco")
-function impExistente(r){
-  const ex=r.semIA?semIA(r.brinco):ultimaIA(r.brinco); if(ex) return ex;
+// usados: vacas do app já casadas com outra linha da planilha (brinco repetido na planilha = duas vacas no app)
+function impExistente(r,usados=new Set()){
+  const k=chave(r.brinco), livre=x=>!usados.has(x.id);
+  const cand=todos().filter(x=>!!x.semIA===!!r.semIA&&chave(x.brinco)===k&&livre(x));
+  if(cand.length){
+    const igual=cand.find(x=>chave(x.semen||"")===chave(r.semen||"")&&(x.data||"")===(r.data||""));
+    return igual||cand.sort((a,b)=>(a.data||"").localeCompare(b.data||"")||(a.criado||0)-(b.criado||0)).pop();
+  }
   if(!r.chip) return null;
-  return todos().find(x=>!!x.semIA===!!r.semIA&&semBrincoR(x)&&chaveChip(x.chip)===chaveChip(r.chip))||null;
+  return todos().find(x=>livre(x)&&!!x.semIA===!!r.semIA&&semBrincoR(x)&&chaveChip(x.chip)===chaveChip(r.chip))||null;
 }
+// casa cada linha da planilha com uma vaca diferente do app (null = vaca nova)
+function impCasar(recs){const usados=new Set(); return recs.map(r=>{const ex=impExistente(r,usados); if(ex) usados.add(ex.id); return ex;});}
 // o que a planilha muda nessa vaca: só campos preenchidos na planilha e diferentes do app
 function impCorrecoes(ex,r){
   const c={};
-  ["semen","partida","insem","potreiro","data","obs","dg","dgData","chip"].forEach(k=>{const v=String(r[k]??"").trim(); if(v&&v!==String(ex[k]??"").trim()) c[k]=v;});
+  ["semen","partida","insem","potreiro","data","obs","dg","dgData","obsDG","chip"].forEach(k=>{const v=String(r[k]??"").trim(); if(v&&v!==String(ex[k]??"").trim()) c[k]=v;});
   if(semBrincoR(ex)&&r.brinco&&!ehPlaceholder(r.brinco,r.chip||ex.chip)) c.brinco=r.brinco;
   return c;
 }
@@ -1036,6 +1045,7 @@ const semAcento=s=>String(s??"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLower
 function campoDe(h){
   const t=semAcento(h); if(!t) return null;
   if(/data|date/.test(t)&&/(dg|diag|gesta|preg)/.test(t)) return "dgData";
+  if(/obs/.test(t)&&/\bdg\b|diag/.test(t)) return "obsDG";
   if(/data|^date$/.test(t)) return "data";
   if(/^sire$/.test(t)) return "semen";
   if(/^dg\b|diagn|resultado|gestac/.test(t)) return "dg";
@@ -1085,19 +1095,21 @@ function lerCSV(txt){
   if(cel||row.length){row.push(cel);rows.push(row);}
   return rows;
 }
-function acharTabela(planilhas){ // planilhas: [{nome, rows}] — escolhe a que tem mais colunas reconhecidas
+// planilhas: [{nome, rows}] — escolhe a que tem mais colunas reconhecidas; pref: nome de aba que vence
+// (a planilha baixada do app tem as abas Inseminação e Diagnóstico com as mesmas vacas: na importação de IA vale a aba Inseminação)
+function acharTabela(planilhas,pref){
   let melhor=null;
   for(const pl of planilhas) for(let i=0;i<Math.min(60,pl.rows.length);i++){ // fichas costumam ter título e totais antes da tabela
     const campos=pl.rows[i].map(campoDe);
     if(!campos.includes("brinco")&&!campos.includes("chip")) continue;
-    const n=new Set(campos.filter(Boolean)).size;
+    const n=new Set(campos.filter(Boolean)).size+(pref&&pref.test(semAcento(pl.nome))?100:0);
     if(!melhor||n>melhor.n) melhor={n,nome:pl.nome,hi:i,campos,cab:pl.rows[i],rows:pl.rows};
     break;
   }
   return melhor;
 }
 let impDados=null;
-function limparImp(){impDados=null;$("impArq").value="";$("impPrev").hidden=$("impOpt").hidden=$("impActs").hidden=true;}
+function limparImp(){impDados=null;$("impArq").value="";$("impPrev").hidden=$("impOpt").hidden=$("impOptLimpar").hidden=$("impActs").hidden=true;$("impLimpar").checked=false;}
 $("impCanc").onclick=limparImp;
 $("impArq").onchange=async e=>{
   const f=e.target.files[0]; if(!f) return;
@@ -1110,22 +1122,31 @@ $("impArq").onchange=async e=>{
       const wb=new ExcelJS.Workbook(); await wb.xlsx.load(await f.arrayBuffer());
       wb.eachSheet(ws=>{const rows=[]; ws.eachRow({includeEmpty:true},(r,i)=>{const a=[]; r.eachCell({includeEmpty:true},(c,j)=>{a[j-1]=valorCelula(c.value);}); rows[i-1]=Array.from(a,x=>x??"");}); planilhas.push({nome:ws.name,rows:Array.from(rows,x=>x||[])});});
     }
-    const t=acharTabela(planilhas);
+    const t=acharTabela(planilhas,impModo==="dg"?/diagn/:/insemina/);
     if(!t){
       const cab=(planilhas[0]?.rows||[]).find(r=>r.filter(x=>String(x).trim()).length>=3)||[];
       throw new Error("Não achei a coluna do brinco nem do chip no cabeçalho (procurei nas 60 primeiras linhas). Colunas que encontrei: "+(cab.map(x=>String(x).trim()).filter(Boolean).slice(0,15).join(" · ")||"nenhuma")+". O brinco precisa estar numa coluna chamada Brinco, VID, IDV ou ID visual; o chip em Chip, EID, IDE ou SISBOV.");
     }
+    const linhas=tb=>tb.rows.slice(tb.hi+1).map(r=>{const o={}; tb.campos.forEach((c,j)=>{if(c&&o[c]==null) o[c]=r[j];}); return [r,o];});
+    // aba sem DG (Inseminação da planilha do app): o DG vem da outra aba (Diagnóstico), pelo brinco ou chip
+    let dgDe=null;
+    if(impModo!=="dg"&&!t.campos.includes("dg")){
+      const t2=acharTabela(planilhas.filter(p=>p.nome!==t.nome),/diagn/);
+      if(t2&&t2.campos.includes("dg")){ dgDe=new Map();
+        for(const [,o] of linhas(t2)){ if(!String(o.dg??"").trim()&&!String(o.obsDG??"").trim()) continue;
+          [o.brinco,o.chip].map(v=>String(valorCelula(v)??"").trim()).filter(Boolean).forEach(k=>{if(!dgDe.has(chave(k))) dgDe.set(chave(k),o);}); } }
+    }
     const recs=[], dgRuim=new Set(); let semBrinco=0, soChip=0;
-    for(const r of t.rows.slice(t.hi+1)){
-      const o={}; t.campos.forEach((c,j)=>{if(c&&o[c]==null) o[c]=r[j];});
+    for(const [r,o] of linhas(t)){
       const chip=String(valorCelula(o.chip)??"").trim();
       // sem brinco na linha: usa a ligação do chip; se o chip ainda não tem brinco, a vaca entra identificada pelo chip
       let brinco=String(valorCelula(o.brinco)??"").trim()||brincoDoChip(chip);
       if(!brinco&&chip){ brinco=chip; soChip++; }
       if(!brinco){ if(r.some(x=>String(x).trim())) semBrinco++; continue; }
+      if(dgDe){ const d=dgDe.get(chave(brinco))||(chip&&dgDe.get(chave(chip))); if(d){ o.dg=d.dg; o.dgData=d.dgData; o.obsDG=d.obsDG; } }
       let dg=normDG(o.dg); if(dg===null){dgRuim.add(String(o.dg).trim()); dg="";}
       recs.push({brinco,chip,semen:String(o.semen??"").trim(),partida:String(o.partida??"").trim(),insem:String(o.insem??"").trim(),potreiro:String(o.potreiro??"").trim(),
-        obs:String(o.obs??"").trim(),data:normData(o.data),dg,dgData:dg?normData(o.dgData):"",semIA:/sem registro/i.test(semAcento(o.situacao))});
+        obs:String(o.obs??"").trim(),obsDG:String(o.obsDG??"").trim(),data:normData(o.data),dg,dgData:dg?normData(o.dgData):"",semIA:/sem registro/i.test(semAcento(o.situacao))});
     }
     if(!recs.length) throw new Error(t.campos.includes("brinco")?"A planilha não tem linhas com brinco preenchido."
       :`A planilha tem chip (coluna "${t.cab[t.campos.indexOf("chip")]}"), mas não reconheci nenhuma coluna de brinco, e esses chips ainda não estão ligados a brincos nesta propriedade. Colunas que encontrei: ${t.cab.map(x=>String(x).trim()).filter(Boolean).slice(0,15).join(" · ")}. Renomeie a coluna do brinco para "Brinco" e importe de novo.`);
@@ -1162,8 +1183,11 @@ $("impArq").onchange=async e=>{
       $("impOpt").hidden=true; $("impActs").hidden=!comDG.length; $("impOk").textContent=`Importar ${comDG.length} DG${comDG.length!==1?"s":""}`;
       return;
     }
-    const existentes=recs.map(r=>impExistente(r)).filter(Boolean);
-    const jaExiste=existentes.length, nCorr=recs.filter(r=>{const ex=impExistente(r); return ex&&Object.keys(impCorrecoes(ex,r)).length;}).length;
+    const casa=impCasar(recs), existentes=casa.filter(Boolean);
+    const jaExiste=existentes.length, nCorr=recs.filter((r,i)=>casa[i]&&Object.keys(impCorrecoes(casa[i],r)).length).length;
+    const idsCasados=new Set(existentes.map(x=>x.id)), sobras=ia().filter(x=>!idsCasados.has(x.id));
+    $("impLimparTxt").innerHTML=`Esta planilha é a lista completa da propriedade: <b>excluir do app ${sobras.length} vaca${sobras.length!==1?"s":""} da IATF que não ${sobras.length!==1?"estão":"está"} nela</b> (repetidas e brincos que foram trocados)${sobras.length?`: ${sobras.slice(0,15).map(x=>esc(semBrincoR(x)?"chip "+x.chip:x.brinco)).join(", ")}${sobras.length>15?"…":""}`:""}`;
+    $("impOptLimpar").hidden=!(jaExiste&&sobras.length);
     const cont=new Map(); recs.forEach(r=>cont.set(chave(r.brinco),(cont.get(chave(r.brinco))||0)+1));
     const repPl=[...cont.values()].filter(n=>n>1).length;
     const NOME={brinco:"Brinco",chip:"Chip",semen:"Sêmen",partida:"Partida",insem:"Inseminador",potreiro:"Potreiro",data:"Data IA",obs:"Observação",dg:"DG",dgData:"Data DG",situacao:"Situação"};
@@ -1209,8 +1233,13 @@ $("impOk").onclick=()=>{
     return;
   }
   const pular=!$("impOpt").hidden&&$("impPular").checked, novos=[], corrigidos=[]; let pulados=0;
-  for(const r of impDados.recs){
-    const ex=pular?impExistente(r):null;
+  const limpar=pular&&!$("impOptLimpar").hidden&&$("impLimpar").checked;
+  const casa=pular?impCasar(impDados.recs):[];
+  // lista completa: o que está no app (na IATF) e não casou com nenhuma linha da planilha sai do app
+  const manter=new Set(casa.filter(Boolean).map(x=>x.id)), sobras=limpar?ia().filter(x=>!manter.has(x.id)):[];
+  sobras.forEach(x=>salvarRecObj({...est.recs[x.id],excluido:true}));
+  for(const [i,r] of impDados.recs.entries()){
+    const ex=casa[i];
     if(ex){
       const c=impCorrecoes(est.recs[ex.id],r);
       if(Object.keys(c).length){ const o={...est.recs[ex.id],...c}; salvarRecObj(o); corrigidos.push(o); }
@@ -1230,7 +1259,7 @@ $("impOk").onclick=()=>{
   if(mudouL) salvarListas(); else depoisDeGravar();
   const p=P(), pa=p.potreiros.length; mexidas.forEach(r=>addL(p.potreiros,r.potreiro)); if(p.potreiros.length!==pa){ordena(p.potreiros); salvarProp(p);}
   const nc=corrigidos.length;
-  const txt=`Importado: ${novos.length} nova${novos.length!==1?"s":""}${nc?`, ${nc} corrigida${nc>1?"s":""}`:""}${pulados?`, ${pulados} já existente${pulados>1?"s":""} sem mudança`:""}.`;
+  const txt=`Importado: ${novos.length} nova${novos.length!==1?"s":""}${nc?`, ${nc} corrigida${nc>1?"s":""}`:""}${pulados?`, ${pulados} já existente${pulados>1?"s":""} sem mudança`:""}${sobras.length?`, ${sobras.length} excluída${sobras.length>1?"s":""} (repetidas ou fora da planilha)`:""}.`;
   limparImp(); renderTudo(); msg("msgIA",txt);
   $("cardImp").open=false;
 };
