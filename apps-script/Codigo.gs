@@ -19,12 +19,12 @@
  */
 
 const ABAS = {
-  rec: { nome: 'Inseminacoes', cols: ['id', 'propriedade_id', 'propriedade', 'brinco', 'semen', 'partida', 'inseminador', 'potreiro', 'data_ia', 'observacao', 'dg', 'data_dg', 'sem_iatf', 'criado', 'atualizado', 'excluido', 'recebido', 'chip'] },
+  rec: { nome: 'Inseminacoes', cols: ['id', 'propriedade_id', 'propriedade', 'brinco', 'semen', 'partida', 'inseminador', 'potreiro', 'data_ia', 'observacao', 'dg', 'data_dg', 'sem_iatf', 'criado', 'atualizado', 'excluido', 'recebido', 'chip', 'obs_dg'] },
   prop: { nome: 'Propriedades', cols: ['id', 'nome', 'potreiros', 'atualizado', 'excluido', 'recebido'] },
   listas: { nome: 'Listas', cols: ['id', 'valores', 'atualizado', 'recebido'] },
   chip: { nome: 'Chips', cols: ['id', 'propriedade_id', 'propriedade', 'chip', 'brinco', 'atualizado', 'excluido', 'recebido'] },
 };
-const VERSAO_SCRIPT = 2; // 2 = tem chip (coluna em Inseminacoes e aba Chips)
+const VERSAO_SCRIPT = 3; // 2 = tem chip (coluna em Inseminacoes e aba Chips) · 3 = tem observação do DG (coluna obs_dg)
 // "atualizado" = quando a alteração foi feita no aparelho (decide quem vence).
 // "recebido"   = quando a planilha recebeu (os aparelhos baixam só o que chegou depois da última sincronização,
 //                assim um celular que ficou dias sem sinal não tem as alterações dele ignoradas pelos outros).
