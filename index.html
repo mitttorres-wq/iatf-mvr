@@ -779,6 +779,7 @@ $("btnSalvarIA").addEventListener("mousedown",e=>e.preventDefault()); // tocar n
 // Com o teclado do celular aberto as abas somem e o Salvar fica logo acima do teclado
 // (no iPhone o teclado cobre a página sem encolhê-la: a altura dele vem do visualViewport)
 let altMax=innerHeight, largAnt=innerWidth;
+const ehIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 function ajustaFlut(){
   if(innerWidth!==largAnt){largAnt=innerWidth; altMax=innerHeight;} // girou o celular
   altMax=Math.max(altMax,innerHeight);
@@ -786,7 +787,8 @@ function ajustaFlut(){
   const el=document.activeElement, digitando=!!el&&/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)&&!/^(checkbox|radio|file|button)$/.test(el.type);
   const teclado=digitando&&visivel<altMax*0.78;
   document.body.classList.toggle("tecl",teclado);
-  const h=teclado?Math.max(0,innerHeight-(vv?vv.height+vv.offsetTop:innerHeight)):document.querySelector(".tabs").offsetHeight;
+  // iPhone: a barra "Preencher Automaticamente" (setas e ✓) fica por cima da página, acima do teclado
+  const h=teclado?Math.max(0,innerHeight-(vv?vv.height+vv.offsetTop:innerHeight))+(ehIOS?58:0):document.querySelector(".tabs").offsetHeight;
   document.documentElement.style.setProperty("--tabsH",h+"px");
   const a=$("acIA"), natural=a.parentElement.getBoundingClientRect().bottom-15; // onde o botão termina quando está no lugar (fim do quadro)
   a.classList.toggle("flut",!a.closest("[hidden]")&&natural>innerHeight-h-8+2);

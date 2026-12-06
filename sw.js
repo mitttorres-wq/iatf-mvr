@@ -1,6 +1,6 @@
 // Guarda o app no aparelho para abrir sem sinal.
 // Ao publicar uma versão nova do app, aumente o número abaixo para os celulares baixarem a atualização.
-const VERSAO = "iatf-v21";
+const VERSAO = "iatf-v22";
 const ARQUIVOS = ["./", "index.html", "manifest.webmanifest", "logo_mvr.png", "icone-192.png", "icone-512.png"];
 const EXTERNOS = ["https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"];
 
