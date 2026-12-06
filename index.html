@@ -80,6 +80,8 @@ button:disabled{opacity:.5;cursor:default}
 /* Salvar da inseminação: enquanto o lugar dele está abaixo da tela, fica flutuando logo acima das abas; ao rolar até ele, volta ao lugar */
 #acIA{position:sticky;bottom:calc(var(--tabsH,52px) + 8px);z-index:4;background:var(--surface);border-radius:10px}
 #acIA.flut{padding:8px;margin-left:-8px;margin-right:-8px;box-shadow:0 2px 14px rgb(0 0 0 / .18);border:1px solid var(--line)}
+body.tecl .tabs{display:none}
+body.tecl .top{position:static} /* com o teclado aberto o cabeçalho não fica preso em cima: sobra espaço para o formulário */
 #acIA.flut #btnSalvarIA{flex:1;padding-top:14px;padding-bottom:14px;font-size:17px}
 .msg{font-size:13px;color:var(--muted)}.err{color:var(--warn);font-weight:600}
 .tbl{overflow:auto;max-height:62vh;border:1px solid var(--line);border-radius:8px}
@@ -772,13 +774,26 @@ function limparIA(){
   editId=null; $("tituloIA").textContent="Nova inseminação"; $("btnCancelarIA").hidden=true; renderIA();
 }
 $("btnSalvarIA").onclick=salvarIA;
+$("btnSalvarIA").addEventListener("mousedown",e=>e.preventDefault()); // tocar no Salvar não tira o foco do campo: o teclado continua aberto
 // Salvar flutuante: altura da barra de abas e se o botão está fora do lugar (preso no rodapé)
+// Com o teclado do celular aberto as abas somem e o Salvar fica logo acima do teclado
+// (no iPhone o teclado cobre a página sem encolhê-la: a altura dele vem do visualViewport)
+let altMax=innerHeight, largAnt=innerWidth;
 function ajustaFlut(){
-  const h=document.querySelector(".tabs").offsetHeight; document.documentElement.style.setProperty("--tabsH",h+"px");
+  if(innerWidth!==largAnt){largAnt=innerWidth; altMax=innerHeight;} // girou o celular
+  altMax=Math.max(altMax,innerHeight);
+  const vv=window.visualViewport, visivel=vv?vv.height:innerHeight;
+  const el=document.activeElement, digitando=!!el&&/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)&&!/^(checkbox|radio|file|button)$/.test(el.type);
+  const teclado=digitando&&visivel<altMax*0.78;
+  document.body.classList.toggle("tecl",teclado);
+  const h=teclado?Math.max(0,innerHeight-(vv?vv.height+vv.offsetTop:innerHeight)):document.querySelector(".tabs").offsetHeight;
+  document.documentElement.style.setProperty("--tabsH",h+"px");
   const a=$("acIA"), natural=a.parentElement.getBoundingClientRect().bottom-15; // onde o botão termina quando está no lugar (fim do quadro)
   a.classList.toggle("flut",!a.closest("[hidden]")&&natural>innerHeight-h-8+2);
 }
 addEventListener("scroll",ajustaFlut,{passive:true}); addEventListener("resize",ajustaFlut);
+if(window.visualViewport){visualViewport.addEventListener("resize",ajustaFlut); visualViewport.addEventListener("scroll",ajustaFlut);}
+["focusin","focusout"].forEach(ev=>document.addEventListener(ev,()=>{setTimeout(ajustaFlut,350); setTimeout(ajustaFlut,800);})); // o teclado leva um tempo para abrir/fechar
 new ResizeObserver(ajustaFlut).observe(document.body);
 $("btnCancelarIA").onclick=limparIA;
 ["fBrinco","fObs"].forEach(id=>$(id).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();salvarIA();}}));
