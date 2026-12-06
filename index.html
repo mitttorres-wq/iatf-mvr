@@ -77,6 +77,10 @@ button.ic{padding:7px 11px;background:var(--surface);color:var(--accent)}
 button.del{background:var(--surface);color:var(--warn);border-color:var(--line)}
 button:disabled{opacity:.5;cursor:default}
 .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+/* Salvar da inseminação: enquanto o lugar dele está abaixo da tela, fica flutuando logo acima das abas; ao rolar até ele, volta ao lugar */
+#acIA{position:sticky;bottom:calc(var(--tabsH,52px) + 8px);z-index:4;background:var(--surface);border-radius:10px}
+#acIA.flut{padding:8px;margin-left:-8px;margin-right:-8px;box-shadow:0 2px 14px rgb(0 0 0 / .18);border:1px solid var(--line)}
+#acIA.flut #btnSalvarIA{flex:1;padding-top:14px;padding-bottom:14px;font-size:17px}
 .msg{font-size:13px;color:var(--muted)}.err{color:var(--warn);font-weight:600}
 .tbl{overflow:auto;max-height:62vh;border:1px solid var(--line);border-radius:8px}
 .opc{text-transform:none;letter-spacing:0;font-weight:400}
@@ -197,7 +201,7 @@ body{margin:0}
           <div class="row"><select id="fPotreiro" data-lista="potreiro"></select><button class="ic" data-add="potreiro" aria-label="Adicionar potreiro">+</button><button class="ic del" data-rem="potreiro" aria-label="Remover potreiro">−</button></div></div>
         <div class="full"><label class="l" for="fObs">Observação</label><input id="fObs" autocomplete="off"></div>
       </div>
-      <div class="acts">
+      <div class="acts" id="acIA">
         <button id="btnSalvarIA">Salvar (Enter)</button>
         <button id="btnCancelarIA" class="sec" hidden>Cancelar edição</button>
         <span id="msgIA" class="msg" role="status"></span>
@@ -768,6 +772,14 @@ function limparIA(){
   editId=null; $("tituloIA").textContent="Nova inseminação"; $("btnCancelarIA").hidden=true; renderIA();
 }
 $("btnSalvarIA").onclick=salvarIA;
+// Salvar flutuante: altura da barra de abas e se o botão está fora do lugar (preso no rodapé)
+function ajustaFlut(){
+  const h=document.querySelector(".tabs").offsetHeight; document.documentElement.style.setProperty("--tabsH",h+"px");
+  const a=$("acIA"), natural=a.parentElement.getBoundingClientRect().bottom-15; // onde o botão termina quando está no lugar (fim do quadro)
+  a.classList.toggle("flut",!a.closest("[hidden]")&&natural>innerHeight-h-8+2);
+}
+addEventListener("scroll",ajustaFlut,{passive:true}); addEventListener("resize",ajustaFlut);
+new ResizeObserver(ajustaFlut).observe(document.body);
 $("btnCancelarIA").onclick=limparIA;
 ["fBrinco","fObs"].forEach(id=>$(id).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();salvarIA();}}));
 $("buscaIA").oninput=renderIA;
