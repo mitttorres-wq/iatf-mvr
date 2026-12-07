@@ -1012,6 +1012,8 @@ function montaFiltros(caixaId,f,base){
 });
 document.addEventListener("click",e=>{ if(!e.target.closest("details.ms")) document.querySelectorAll("details.ms[open]").forEach(o=>o.open=false); });
 const textoFiltro=(f,n,total)=>temFiltro(f)?`<div class="info" style="margin:0 0 10px">Filtro: <b>${Object.entries(f).filter(([,v])=>Array.isArray(v)&&v.length).map(([c,v])=>v.map(x=>esc(rotV(c,x))).join(" ou ")).join(" · ")}</b> — ${n} de ${total} vaca${total!==1?"s":""}.</div>`:"";
+let potTouroDG=""; // potreiro escolhido na tabela "Por touro" do Resumo DG ("" = todos)
+$("resDG").addEventListener("click",e=>{const b=e.target.closest("[data-pot-touro]"); if(!b) return; potTouroDG=b.dataset.potTouro; renderResumos();});
 function renderResumos(){
   atualizaDGR();
   const base=animais();
@@ -1022,7 +1024,15 @@ function renderResumos(){
   const aDG=base.filter(r=>passa(r,filtros.dg));
   const fora=todos().filter(r=>r.semIA&&r.dg);
   const gruposDG=[...GRUPOS,["partidaTouro","Touro – partida"]];
-  $("resDG").innerHTML=textoFiltro(filtros.dg,aDG.length,base.length)+(fora.length&&!temFiltro(filtros.dg)?`<div class="info"><b>⚠ ${fora.length} vaca${fora.length>1?"s":""} com DG sem registro de IATF</b> (não ${fora.length>1?"entram":"entra"} nos percentuais): ${DGS.map(d=>[d,fora.filter(r=>r.dg===d).length]).filter(x=>x[1]).map(([d,n])=>esc(d)+" "+n).join(" · ")}. Brincos: ${fora.map(r=>esc(r.brinco)).join(", ")}.</div>`:"")+(aDG.length?gruposDG.map(([c,n])=>{const a=agrupa(c,aDG);return `<h3>Por ${n.toLowerCase()}</h3>`+(a.linhas.length?htmlTab(headDG(n),a.linhas.map(x=>rowDG(x,1)),rowDG(a.tot,1)):'<div class="empty">Sem dados.</div>');}).join(""):`<div class="empty">${base.length?"Nenhuma vaca com esses filtros.":"Sem dados."}</div>`);
+  // Por touro: escolher um potreiro só para esta tabela (as outras continuam com todos)
+  const potsDG=ordena([...new Set(aDG.map(r=>g(r,"potreiro")))]);
+  if(potTouroDG&&!potsDG.includes(potTouroDG)) potTouroDG="";
+  const selPotTouro=potsDG.length>1?`<div class="visIA" role="group" aria-label="Potreiro do resumo por touro"><span>Potreiro</span>${["",...potsDG].map(p=>`<button type="button" data-pot-touro="${esc(p)}" class="${p===potTouroDG?"on":""}">${p?esc(p):"Todos"}</button>`).join("")}</div>`:"";
+  const tabDG=(c,n)=>{
+    const l=c==="semen"&&potTouroDG?aDG.filter(r=>g(r,"potreiro")===potTouroDG):aDG, a=agrupa(c,l);
+    return `<h3>Por ${n.toLowerCase()}${c==="semen"&&potTouroDG?` · potreiro ${esc(potTouroDG)}`:""}</h3>`+(c==="semen"?selPotTouro:"")+(a.linhas.length?htmlTab(headDG(n),a.linhas.map(x=>rowDG(x,1)),rowDG(a.tot,1)):'<div class="empty">Sem dados.</div>');
+  };
+  $("resDG").innerHTML=textoFiltro(filtros.dg,aDG.length,base.length)+(fora.length&&!temFiltro(filtros.dg)?`<div class="info"><b>⚠ ${fora.length} vaca${fora.length>1?"s":""} com DG sem registro de IATF</b> (não ${fora.length>1?"entram":"entra"} nos percentuais): ${DGS.map(d=>[d,fora.filter(r=>r.dg===d).length]).filter(x=>x[1]).map(([d,n])=>esc(d)+" "+n).join(" · ")}. Brincos: ${fora.map(r=>esc(r.brinco)).join(", ")}.</div>`:"")+(aDG.length?gruposDG.map(([c,n])=>tabDG(c,n)).join(""):`<div class="empty">${base.length?"Nenhuma vaca com esses filtros.":"Sem dados."}</div>`);
 }
 function renderTudo(){if(!P())return; renderSelects(); renderIA(); renderDG(); renderResumos(); if(!$("infoIA").hidden) mostrarInfo();}
 function msg(id,t,erro){const m=$(id);m.textContent=t;m.className="msg"+(erro?" err":"");clearTimeout(m._t);m._t=setTimeout(()=>m.textContent="",5000);}
